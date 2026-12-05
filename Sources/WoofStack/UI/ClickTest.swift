@@ -22,6 +22,7 @@ enum ClickTest {
                 case "about": about()
                 case "update": update()
                 case "quickfind": quickFind()
+                case "toast": toast()
                 default: run()
                 } }
         }
@@ -238,12 +239,41 @@ enum ClickTest {
                 }
                 typed = (p.firstResponder as? NSTextView)?.string ?? "nil"
             }
-            Perf.log("clicktest: quickfind front-before=\(front) activeBefore=\(activeBefore) panelKey=\(key) fieldFocused=\(qf.isSearchFieldFocused) appActive=\(NSApp.isActive) typed=\(typed)")
+            Perf.log("clicktest: quickfind movable=\(NSApp.windows.first(where: { $0 is QuickPanel })?.isMovable ?? true) front-before=\(front) activeBefore=\(activeBefore) panelKey=\(key) fieldFocused=\(qf.isSearchFieldFocused) appActive=\(NSApp.isActive) typed=\(typed)")
             qf.close()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                 Perf.log("clicktest: quickfind after close: appActive=\(NSApp.isActive) front=\(NSWorkspace.shared.frontmostApplication?.localizedName ?? "?")")
             }
         }
+    }
+
+    /// Draws the "Fetched!" toast, light and dark, to ~/Library/Logs/WoofStack/toast.png.
+    static func toast() {
+        guard let shot = Library.shared.shots.first else { return }
+        let e = FetchEvent(shot: shot, oldName: shot.originalName, batch: nil)
+        func draw(_ dark: Bool) -> NSBitmapImageRep? {
+            let host = NSHostingView(rootView: ToastView(message: .fetched(e), onHover: { _ in }, close: {})
+                .padding(20).background(Color(nsColor: .underPageBackgroundColor)))
+            host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            host.frame = NSRect(origin: .zero, size: host.fittingSize)
+            let win = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            win.contentView = host
+            RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+            guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return nil }
+            host.cacheDisplay(in: host.bounds, to: rep)
+            return rep
+        }
+        let reps = [draw(false), draw(true)].compactMap { $0 }
+        guard let first = reps.first else { return }
+        let w = CGFloat(first.pixelsWide) / 2, h = CGFloat(first.pixelsHigh) / 2
+        let img = NSImage(size: NSSize(width: w, height: h * 2), flipped: false) { _ in
+            for (i, r) in reps.enumerated() { r.draw(in: NSRect(x: 0, y: CGFloat(1 - i) * h, width: w, height: h)) }
+            return true
+        }
+        guard let tiff = img.tiffRepresentation, let out = NSBitmapImageRep(data: tiff) else { return }
+        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/WoofStack/toast.png")
+        try? out.representation(using: .png, properties: [:])?.write(to: url)
+        Perf.log("clicktest: toast → \(url.path)")
     }
 
     static func note(_ s: String) { log.append(s); Perf.log("clicktest: \(s)") }

@@ -98,7 +98,8 @@ final class QuickFindController: NSObject, NSWindowDelegate {
         p.isOpaque = false
         p.hasShadow = true
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        p.isMovableByWindowBackground = true
+        p.isMovable = false                     // dragging is for screenshots, not the panel
+        p.isMovableByWindowBackground = false
         p.delegate = self
         return p
     }

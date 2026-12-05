@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// The little card that slides in at the top right when the hound fetches a fresh
-/// screenshot: what it's called now, what kind it is, and a one-click undo.
+/// screenshot: what it's called now, what kind it is, and a one-click copy.
 @MainActor
 final class Toaster {
     static let shared = Toaster()
@@ -84,7 +84,7 @@ struct ToastView: View {
     let message: Toaster.Message
     let onHover: (Bool) -> Void
     let close: () -> Void
-    @State private var undone = false
+    @State private var copied = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -96,10 +96,10 @@ struct ToastView: View {
                     .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(.white.opacity(0.15)))
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
-                        GlitchText(text: undone ? "Put back" : "Fetched!", size: 14, weight: .heavy, offset: 0.8)
+                        GlitchText(text: copied ? "Copied!" : "Fetched!", size: 14, weight: .heavy, offset: 0.8)
                         KindChip(kind: e.shot.category, compact: true)
                     }
-                    Text(undone ? e.oldName : e.shot.fileName)
+                    Text(e.shot.fileName)
                         .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2).frame(maxWidth: 230, alignment: .leading)
                 }
                 VStack(spacing: 4) {
@@ -107,13 +107,13 @@ struct ToastView: View {
                         AppDelegate.shared?.showMain(select: e.shot.id); close()
                     }
                     .buttonStyle(SoftButtonStyle(compact: true))
-                    if let batch = e.batch, !undone {
-                        Button("Undo") {
-                            Library.shared.undo(batch: batch)
-                            withAnimation { undone = true }
-                        }
-                        .buttonStyle(SoftButtonStyle(compact: true))
+                    Button(copied ? "Copied" : "Copy") {
+                        AppModel.shared.copyImages([e.shot])
+                        withAnimation(.snappy) { copied = true }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { close() }
                     }
+                    .buttonStyle(SoftButtonStyle(prominent: true, compact: true))
+                    .help("Copy the screenshot, ready to paste")
                 }
                 .controlSize(.small)
             case .tidied(let n):
