@@ -22,7 +22,7 @@ struct WoofStackApp: App {
             MenuBarView()
                 .environmentObject(Library.shared)
         } label: {
-            Image(nsImage: MenuBarIcon.image)
+            MenuBarLabel()
         }
         .menuBarExtraStyle(.window)
     }
@@ -138,6 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Library.shared.start()
         Hotkey.shared.action = { QuickFindController.shared.toggle() }
         Hotkey.shared.register(Prefs.hotkey)
+        if !CommandLine.arguments.contains(where: { $0.hasPrefix("--demo") || $0 == "--perf" }) { Updater.shared.start() }
         fetchObserver = NotificationCenter.default.addObserver(forName: .woofStackFetched, object: nil, queue: .main) { n in
             guard let e = n.object as? FetchEvent else { return }
             MainActor.assumeIsolated { Toaster.shared.show(.fetched(e)) }
@@ -150,6 +151,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if CommandLine.arguments.contains("--demo-quickfind") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { QuickFindController.shared.show() }
         }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        Updater.shared.checkIfStale()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }

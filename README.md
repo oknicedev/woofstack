@@ -2,7 +2,8 @@
 
 **Sit. Stay. Sorted.** An OK, nice! app. WoofStack sniffs out every screenshot on your Mac,
 reads it, gives it a real name, tags it and fetches it into one tidy, searchable library.
-Everything happens on-device with Apple Vision. There's nothing to install and nothing leaves the Mac.
+Everything happens on-device with Apple Vision. Your screenshots never leave the Mac; the only
+network request is a check for a new version on GitHub.
 
 ## What it does
 
@@ -24,12 +25,38 @@ Everything happens on-device with Apple Vision. There's nothing to install and n
 - **Quick Find (⇧⌘2) from anywhere:** type, Return copies the screenshot, paste it wherever you are.
 - **Everything is undoable** (⌘Z). Nothing is deleted unless you ask, and then it goes to the Trash.
 
+## Install
+
+Download **WoofStack.dmg** from the [latest release](https://github.com/oknicedev/woofstack/releases/latest)
+and drag WoofStack to Applications. The build isn't notarized, so macOS asks once: click **Done**, then
+**System Settings → Privacy & Security → Open Anyway**. Or skip that dialog with one Terminal line, which
+downloads the latest release, checks its checksum and signature, and installs it ([read the script](install.sh)):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/oknicedev/woofstack/main/install.sh | bash
+```
+
+After that WoofStack updates itself: it checks GitHub Releases at launch and every 12 hours, shows a red
+dot on the menu bar icon when a new version is out, and **Install & Restart** downloads it, verifies the
+SHA-256, bundle id and code signature, swaps the app and relaunches.
+
 ## Build & run
 
 ```bash
 scripts/build-app.sh            # build/WoofStack.app
 scripts/build-app.sh --install  # copy to /Applications and launch
 ```
+
+## Releasing
+
+```bash
+scripts/publish.sh 1.1                # bump, build, commit, tag and publish a GitHub release
+scripts/publish.sh 1.1 notes/1.1.md   # with your own release notes
+```
+
+`scripts/release.sh` builds the universal app, the DMG and the in-app update (`WoofStack.app.zip` +
+`.sha256`) into `dist/`. Builds are ad-hoc signed unless `SIGN_IDENTITY` is set (see
+`scripts/signing.local.example`); keep the same signer across releases or the updater refuses them.
 
 ## Command line
 

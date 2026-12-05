@@ -5,6 +5,7 @@ struct MenuBarView: View {
     @EnvironmentObject var library: Library
     @ObservedObject private var progress = LibraryProgress.shared
     @Environment(\.openSettings) private var openSettings
+    @ObservedObject private var updater = Updater.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -15,9 +16,16 @@ struct MenuBarView: View {
                     Text(status).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button { openSettings(); NSApp.activate(ignoringOtherApps: true) } label: { Image(systemName: "gearshape") }
+                Button { openSettings(); NSApp.activate(ignoringOtherApps: true) } label: {
+                    Image(systemName: "gearshape")
+                        .overlay(alignment: .topTrailing) {
+                            if updater.available != nil { UpdateDot(size: 7).offset(x: 3, y: -3) }
+                        }
+                }
                     .buttonStyle(IconButtonStyle(size: 26)).help("Settings")
             }
+
+            MenuUpdateCard()
 
             if library.shots.isEmpty {
                 Text("Take a screenshot with ⇧⌘4. I'll fetch it.")
