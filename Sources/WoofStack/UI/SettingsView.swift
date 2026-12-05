@@ -31,6 +31,7 @@ struct GeneralSettings: View {
 
     var body: some View {
         Form {
+            UpdateBanner()
             Section {
                 ForEach(Placement.allCases) { p in
                     ChoiceCard(selected: placement == p.rawValue, symbol: p == .library ? "tray.and.arrow.down.fill" : "mappin.and.ellipse",
@@ -369,6 +370,7 @@ struct AboutSettings: View {
                         .buttonStyle(IconButtonStyle(size: 20, tint: Brand.cobalt))
                         .help("Copy version info (handy for bug reports)")
                 }
+                UpdateStatusRow()
             }
             .padding(.top, 26).padding(.bottom, 20)
             .frame(maxWidth: .infinity)
@@ -387,7 +389,7 @@ struct AboutSettings: View {
 
                 InspectorCard(title: "Private by design") {
                     Label {
-                        Text("Everything happens on your Mac. Text recognition and sorting use Apple's on-device Vision; WoofStack never sends your screenshots anywhere.")
+                        Text("Everything happens on your Mac. Text recognition and sorting use Apple's on-device Vision; WoofStack never sends your screenshots anywhere. Its only network call is a check for updates on GitHub.")
                             .fixedSize(horizontal: false, vertical: true)
                     } icon: { Image(systemName: "lock.shield.fill").foregroundStyle(Brand.cobalt) }
                     .font(.callout)

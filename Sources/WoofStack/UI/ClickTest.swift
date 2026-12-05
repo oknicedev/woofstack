@@ -20,6 +20,7 @@ enum ClickTest {
                 case "controls": controls()
                 case "panes": panes()
                 case "about": about()
+                case "update": update()
                 default: run()
                 } }
         }
@@ -167,6 +168,54 @@ enum ClickTest {
         let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/WoofStack/about.png")
         try? out.representation(using: .png, properties: [:])?.write(to: url)
         Perf.log("clicktest: about → \(url.path)")
+    }
+
+    /// Draws the "update available" banner (Settings), menu bar card and icon, light and
+    /// dark, to ~/Library/Logs/WoofStack/update.png. Debug builds only.
+    static func update() {
+        #if DEBUG
+        let fake = URL(string: "https://github.com/oknicedev/woofstack/releases")!
+        Updater.shared.debugSetAvailable(AvailableUpdate(version: "1.1", notesURL: fake, archiveURL: fake, checksumURL: nil, archiveSize: nil))
+        let size = NSSize(width: 960, height: 560)
+        func draw(_ dark: Bool) -> NSBitmapImageRep? {
+            let view = HStack(alignment: .top, spacing: 16) {
+                VStack(spacing: 12) {
+                    MenuBarView().environmentObject(Library.shared)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color(nsColor: .windowBackgroundColor)))
+                    HStack(spacing: 14) {
+                        Image(nsImage: MenuBarIcon.image).renderingMode(.template)
+                        Image(nsImage: MenuBarIcon.withDot)
+                        Image(nsImage: MenuBarIcon.withDot).scaleEffect(3).frame(width: 66, height: 54)
+                    }
+                }
+                Form { UpdateBanner(); Section { UpdateStatusRow() } }
+                    .formStyle(.grouped).frame(width: 580, height: 260)
+                    .buttonStyle(SoftButtonStyle(compact: true))
+            }
+            .padding(16).frame(width: size.width, height: size.height, alignment: .topLeading)
+            .background(Color(nsColor: .underPageBackgroundColor))
+            let host = NSHostingView(rootView: view)
+            host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            host.frame = NSRect(origin: .zero, size: size)
+            let win = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            win.contentView = host
+            host.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+            guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return nil }
+            host.cacheDisplay(in: host.bounds, to: rep)
+            return rep
+        }
+        let reps = [draw(false), draw(true)].compactMap { $0 }
+        let img = NSImage(size: NSSize(width: size.width, height: size.height * 2 + 10), flipped: false) { _ in
+            for (i, r) in reps.enumerated() { r.draw(in: NSRect(x: 0, y: CGFloat(1 - i) * (size.height + 10), width: size.width, height: size.height)) }
+            return true
+        }
+        guard let tiff = img.tiffRepresentation, let out = NSBitmapImageRep(data: tiff) else { return }
+        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/WoofStack/update.png")
+        try? out.representation(using: .png, properties: [:])?.write(to: url)
+        Perf.log("clicktest: update → \(url.path)")
+        Updater.shared.debugSetAvailable(nil)
+        #endif
     }
 
     static func note(_ s: String) { log.append(s); Perf.log("clicktest: \(s)") }
