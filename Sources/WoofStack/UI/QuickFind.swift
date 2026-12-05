@@ -56,24 +56,43 @@ final class QuickFindController: NSObject, NSWindowDelegate {
         let f = screen.visibleFrame
         p.setFrame(NSRect(x: f.midX - size.width / 2, y: f.minY + f.height * 0.62 - size.height / 2, width: size.width, height: size.height), display: true)
         p.alphaValue = 0
-        NSApp.activate(ignoringOtherApps: true)
-        p.makeKeyAndOrderFront(nil)
-        NSAnimationContext.runAnimationGroup { $0.duration = 0.16; p.animator().alphaValue = 1 }
         panel = p
+        // A non-activating panel (like Spotlight) takes keystrokes straight away, without
+        // waiting for WoofStack to come forward, and the app you were in stays active.
+        p.makeKeyAndOrderFront(nil)
+        focusSearchField()
+        NSAnimationContext.runAnimationGroup { $0.duration = 0.16; p.animator().alphaValue = 1 }
+    }
+
+    /// Puts the cursor in the search field. SwiftUI's own focus request runs before the
+    /// panel is key and gets lost, so this is done again once the panel is key.
+    func focusSearchField() {
+        guard let p = panel, let content = p.contentView else { return }
+        func field(in v: NSView) -> NSTextField? {
+            if let f = v as? NSTextField, f.isEditable { return f }
+            for sub in v.subviews { if let f = field(in: sub) { return f } }
+            return nil
+        }
+        content.layoutSubtreeIfNeeded()
+        if let f = field(in: content), f.currentEditor() == nil { p.makeFirstResponder(f) }
+    }
+
+    var isSearchFieldFocused: Bool {
+        guard let p = panel, let tv = p.firstResponder as? NSTextView else { return false }
+        return tv.delegate is NSTextField && p.isKeyWindow
     }
 
     func close() {
         guard let p = panel else { return }
         NSAnimationContext.runAnimationGroup({ $0.duration = 0.12; p.animator().alphaValue = 0 }, completionHandler: {
             p.orderOut(nil)
-            // Give focus back to whatever the user was doing.
-            if !(AppDelegate.shared?.hasVisibleMainWindow ?? false) { NSApp.hide(nil) }
         })
     }
 
     private func makePanel() -> QuickPanel {
-        let p = QuickPanel(contentRect: .zero, styleMask: [.borderless, .fullSizeContentView], backing: .buffered, defer: false)
+        let p = QuickPanel(contentRect: .zero, styleMask: [.borderless, .fullSizeContentView, .nonactivatingPanel], backing: .buffered, defer: false)
         p.isFloatingPanel = true
+        p.becomesKeyOnlyIfNeeded = false
         p.level = .floating
         p.backgroundColor = .clear
         p.isOpaque = false
@@ -82,6 +101,10 @@ final class QuickFindController: NSObject, NSWindowDelegate {
         p.isMovableByWindowBackground = true
         p.delegate = self
         return p
+    }
+
+    nonisolated func windowDidBecomeKey(_ notification: Notification) {
+        Task { @MainActor in self.focusSearchField() }
     }
 
     nonisolated func windowDidResignKey(_ notification: Notification) {
