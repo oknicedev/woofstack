@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WoofStack — logo directions</title>
+<style>
+  :root { --night:#070B22; --cobalt:#3D6BFF; --lime:#C6FF3D; --pink:#FF2FB9; --teal:#12C9B6; --ink:#F2F6FF; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; background: #F4F5FA; color: #11152B; }
+  header { padding: 40px 48px 8px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  header p { margin: 0; color: #5A6080; max-width: 720px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 22px; padding: 28px 48px 60px; }
+  .card { background: #fff; border-radius: 18px; padding: 22px; box-shadow: 0 1px 2px rgba(10,20,60,.06), 0 6px 24px rgba(10,20,60,.06); }
+  .hero { display: flex; justify-content: center; padding: 10px 0 18px; }
+  .hero svg { width: 200px; height: 200px; filter: drop-shadow(0 10px 18px rgba(7,11,34,.25)); }
+  .sizes { display: flex; align-items: flex-end; gap: 14px; padding: 12px; border-radius: 12px; }
+  .sizes.light { background: #ECEEF5; }
+  .sizes.dark { background: #1E2030; margin-top: 8px; }
+  .sizes svg.s64 { width: 64px; height: 64px; } .sizes svg.s32 { width: 32px; height: 32px; } .sizes svg.s16 { width: 16px; height: 16px; }
+  .sizes .glyph { margin-left: auto; width: 28px; height: 28px; }
+  .sizes.light .glyph { color: #11152B; } .sizes.dark .glyph { color: #F2F6FF; }
+  h2 { font-size: 18px; margin: 16px 0 2px; letter-spacing: -0.01em; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: #EEF2FF; color: var(--cobalt); margin-left: 6px; vertical-align: 2px; }
+  .card p { margin: 4px 0 0; color: #5A6080; }
+  .legend { font-size: 12px; color: #8A8FA8; margin-top: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>WoofStack: logo directions</h1>
+  <p>Six alternatives to the current face-with-ears hound, all in the OKnice palette (night, cobalt, lime, pink). Each is shown as the app icon, at Dock, menu and Finder sizes on light and dark, and as a one-colour glyph for the menu bar.</p>
+</header>
+
+<!-- Shared defs -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16205A"/><stop offset="1" stop-color="#070B22"/></linearGradient>
+    <linearGradient id="bgLime" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D8FF6A"/><stop offset="1" stop-color="#A9F01A"/></linearGradient>
+    <linearGradient id="bgCobalt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5A82FF"/><stop offset="1" stop-color="#2A4FE0"/></linearGradient>
+    <linearGradient id="noseShine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6E8FFF"/><stop offset="1" stop-color="#3D6BFF"/></linearGradient>
+
+    <!-- A · Marquee Nose -->
+    <symbol id="A" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22.5" fill="url(#bg)"/>
+      <rect x="19" y="21" width="62" height="58" rx="3" fill="none" stroke="#C6FF3D" stroke-width="3" stroke-dasharray="6 4.5"/>
+      <g fill="#C6FF3D"><rect x="15.5" y="17.5" width="7" height="7" rx="1.5"/><rect x="77.5" y="17.5" width="7" height="7" rx="1.5"/><rect x="15.5" y="75.5" width="7" height="7" rx="1.5"/><rect x="77.5" y="75.5" width="7" height="7" rx="1.5"/></g>
+      <path d="M50 70 C47 70 45 67.5 41 65.5 C33 61.5 28 56 28 47.5 C28 39.5 37 34 50 34 C63 34 72 39.5 72 47.5 C72 56 67 61.5 59 65.5 C55 67.5 53 70 50 70 Z" fill="url(#noseShine)"/>
+      <path transform="translate(-2.5 5) scale(1)" d="M35.5 52 C36 47.5 42 46 46 48.5 C47.5 49.5 47 52 45 53.5 C42 55.5 38.5 56.5 36.5 55.5 C35.6 54.8 35.3 53.5 35.5 52 Z" fill="#070B22"/>
+      <path transform="translate(2.5 5)" d="M64.5 52 C64 47.5 58 46 54 48.5 C52.5 49.5 53 52 55 53.5 C58 55.5 61.5 56.5 63.5 55.5 C64.4 54.8 64.7 53.5 64.5 52 Z" fill="#070B22"/>
+      <path d="M50 59 V67" stroke="#070B22" stroke-width="2" stroke-linecap="round"/>
+      <path d="M41 40.5 C46 38.5 54 38.5 59 40.5" stroke="#F2F6FF" stroke-opacity=".75" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+    </symbol>
+    <symbol id="Ag" viewBox="0 0 100 100">
+      <rect x="12" y="14" width="76" height="72" rx="4" fill="none" stroke="currentColor" stroke-width="7" stroke-dasharray="12 8"/>
+      <path fill="currentColor" fill-rule="evenodd" d="M50 72 C46 72 44 69 39 67 C30 62.5 25 56.5 25 47.5 C25 38.5 35 32 50 32 C65 32 75 38.5 75 47.5 C75 56.5 70 62.5 61 67 C56 69 54 72 50 72 Z M34 52 C35 46.5 42 45 46.5 48 C48 49.5 47.5 52.5 45 54 C41 56.5 36.5 57 34.8 55.8 C34 55 33.8 53.6 34 52 Z M66 52 C65 46.5 58 45 53.5 48 C52 49.5 52.5 52.5 55 54 C59 56.5 63.5 57 65.2 55.8 C66 55 66.2 53.6 66 52 Z"/>
+    </symbol>
+
+    <!-- B · Tag Hound -->
+    <symbol id="B" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22.5" fill="url(#bgLime)"/>
+      <path d="M36 30 H76 a7 7 0 0 1 7 7 V63 a7 7 0 0 1 -7 7 H36 L17 50 Z" fill="#070B22"/>
+      <circle cx="40" cy="45" r="5.2" fill="#C6FF3D"/>
+      <circle cx="41.3" cy="43.8" r="1.6" fill="#070B22"/>
+      <circle cx="19.5" cy="50" r="5" fill="#FF2FB9"/>
+      <path d="M52 29 C61 28 67 32.5 67.5 42 C68 54 64.5 64 59 67.5 C54.5 70 50.5 66 50.5 59 C50.5 49 50 39 52 29 Z" fill="#3D6BFF" stroke="#070B22" stroke-width="2.4" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="Bg" viewBox="0 0 100 100">
+      <path fill-rule="evenodd" fill="currentColor" d="M36 26 H78 a8 8 0 0 1 8 8 V66 a8 8 0 0 1 -8 8 H36 L12 50 Z M40 44 a6 6 0 1 0 0.01 0 Z"/>
+    </symbol>
+
+    <!-- C · Fetch Folder -->
+    <symbol id="C" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22.5" fill="url(#bg)"/>
+      <path d="M18 34 a6 6 0 0 1 6 -6 H40 l6 6 H76 a6 6 0 0 1 6 6 V72 a6 6 0 0 1 -6 6 H24 a6 6 0 0 1 -6 -6 Z" fill="url(#bgCobalt)"/>
+      <path d="M18 40 H82 V72 a6 6 0 0 1 -6 6 H24 a6 6 0 0 1 -6 -6 Z" fill="#4D78FF"/>
+      <path d="M22 30 C12 32 9 46 12 58 C13.5 64 19 64 21 58 C23 50 24 40 22 30 Z" fill="#C6FF3D"/>
+      <path d="M78 30 C88 32 91 46 88 58 C86.5 64 81 64 79 58 C77 50 76 40 78 30 Z" fill="#C6FF3D"/>
+      <circle cx="39" cy="54" r="4" fill="#070B22"/><circle cx="61" cy="54" r="4" fill="#070B22"/>
+      <circle cx="40.2" cy="52.8" r="1.2" fill="#F2F6FF"/><circle cx="62.2" cy="52.8" r="1.2" fill="#F2F6FF"/>
+      <path d="M44.5 62 h11 a1 1 0 0 1 .8 1.6 L51 68.5 a1.3 1.3 0 0 1 -2 0 L43.7 63.6 a1 1 0 0 1 .8 -1.6 Z" fill="#070B22"/>
+      <path d="M50 68.5 v3 M50 71.5 c-2 2 -5 2 -6 0 M50 71.5 c2 2 5 2 6 0" stroke="#070B22" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="Cg" viewBox="0 0 100 100">
+      <path fill="currentColor" fill-rule="evenodd" d="M16 32 a6 6 0 0 1 6 -6 H40 l6 6 H78 a6 6 0 0 1 6 6 V74 a6 6 0 0 1 -6 6 H22 a6 6 0 0 1 -6 -6 Z M38 50 a5 5 0 1 0 .01 0 Z M62 50 a5 5 0 1 0 .01 0 Z M44 62 h12 l-6 7 Z"/>
+    </symbol>
+
+    <!-- D · Sniffer (profile) -->
+    <symbol id="D" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22.5" fill="url(#bg)"/>
+      <rect x="58" y="22" width="26" height="22" rx="2.5" fill="none" stroke="#C6FF3D" stroke-width="2.6" stroke-dasharray="4.5 3.2"/>
+      <path d="M22 70 C20 50 28 36 44 34 C52 33 58 37 62 42 L76 50 C80 52.5 79 58 74.5 58.5 L58 60 C54 66 52 74 52 82 H26 C24 78 22.5 74 22 70 Z" fill="#F2F6FF"/>
+      <path d="M34 38 C26 42 22 54 26 66 C28 71 34 70 35 64 C36.5 56 38 46 34 38 Z" fill="#3D6BFF"/>
+      <circle cx="49" cy="44" r="3.2" fill="#070B22"/>
+      <ellipse cx="77" cy="53.5" rx="4.2" ry="3.6" fill="#070B22"/>
+      <g stroke="#C6FF3D" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".9">
+        <path d="M84 50 c2 -2 2 -5 0 -7"/><path d="M88.5 52 c3.5 -3.5 3.5 -9 0 -12.5"/>
+      </g>
+    </symbol>
+    <symbol id="Dg" viewBox="0 0 100 100">
+      <path fill="currentColor" fill-rule="evenodd" d="M16 72 C14 50 24 32 44 30 C53 29 60 33 64 39 L80 48 C85 51 84 59 78 60 L60 62 C56 68 54 76 54 86 H22 C19 82 17 77 16 72 Z M48 40 a4 4 0 1 0 .01 0 Z"/>
+    </symbol>
+
+    <!-- E · Paw Snap -->
+    <symbol id="E" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22.5" fill="url(#bgCobalt)"/>
+      <g fill="none" stroke="#F2F6FF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 30 V18 H28"/><path d="M72 18 H84 V30"/><path d="M84 70 V82 H72"/><path d="M28 82 H16 V70"/>
+      </g>
+      <g fill="#C6FF3D">
+        <ellipse cx="35" cy="40" rx="6.5" ry="8.5" transform="rotate(-14 35 40)"/>
+        <ellipse cx="46" cy="32.5" rx="6.5" ry="8.5" transform="rotate(-4 46 32.5)"/>
+        <ellipse cx="58" cy="33" rx="6.5" ry="8.5" transform="rotate(6 58 33)"/>
+        <ellipse cx="68" cy="41" rx="6.5" ry="8.5" transform="rotate(16 68 41)"/>
+        <path d="M51 49 C61 49 68 58 68 65 C68 71 63 73 58 72 C55 71.5 53 70.5 51 70.5 C49 70.5 47 71.5 44 72 C39 73 34 71 34 65 C34 58 41 49 51 49 Z"/>
+      </g>
+    </symbol>
+    <symbol id="Eg" viewBox="0 0 100 100">
+      <g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 30 V14 H28"/><path d="M72 14 H88 V30"/><path d="M88 70 V86 H72"/><path d="M28 86 H12 V70"/>
+      </g>
+      <g fill="currentColor">
+        <ellipse cx="34" cy="40" rx="7" ry="9" transform="rotate(-14 34 40)"/><ellipse cx="46" cy="31" rx="7" ry="9"/>
+        <ellipse cx="58" cy="31.5" rx="7" ry="9" transform="rotate(6 58 31.5)"/><ellipse cx="69" cy="41" rx="7" ry="9" transform="rotate(16 69 41)"/>
+        <path d="M51 48 C62 48 70 58 70 66 C70 72 64 75 58 73.5 C55 73 53 72 51 72 C49 72 47 73 44 73.5 C38 75 32 72 32 66 C32 58 40 48 51 48 Z"/>
+      </g>
+    </symbol>
+
+    <!-- F · Ear Fold -->
+    <symbol id="F" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22.5" fill="#F2F6FF"/>
+      <path d="M24 22 H62 L80 40 V76 a4 4 0 0 1 -4 4 H24 a4 4 0 0 1 -4 -4 V26 a4 4 0 0 1 4 -4 Z" fill="#070B22"/>
+      <path d="M62 22 V36 a4 4 0 0 0 4 4 H80 Z" fill="#3D6BFF"/>
+      <path d="M62 22 C74 22 82 30 84 44 C86 58 80 70 72 70 C66 70 64 62 66 54 C68 46 66 34 62 22 Z" fill="#3D6BFF"/>
+      <circle cx="42" cy="50" r="4.5" fill="#C6FF3D"/>
+      <rect x="30" y="62" width="22" height="5" rx="2.5" fill="#C6FF3D" opacity=".85"/>
+      <rect x="30" y="30" width="18" height="5" rx="2.5" fill="#F2F6FF" opacity=".25"/>
+    </symbol>
+    <symbol id="Fg" viewBox="0 0 100 100">
+      <path fill="currentColor" fill-rule="evenodd" d="M22 16 H60 L84 40 V80 a5 5 0 0 1 -5 5 H22 a5 5 0 0 1 -5 -5 V21 a5 5 0 0 1 5 -5 Z M42 44 a6 6 0 1 0 .01 0 Z"/>
+      <path fill="currentColor" d="M64 14 C78 14 88 24 90 40 C92 56 86 72 76 72 C70 72 68 64 70 56 C72 46 70 30 64 14 Z" opacity=".55"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="grid" id="grid"></div>
+
+<script>
+  const concepts = [
+    ["A", "Marquee Nose", "", "A dog's nose inside a ⇧⌘4 selection, with its corner handles. The two ideas the app is about, sniffing and screenshots, in one shape. It stays readable down to 16 px because it is just a dashed box and a blob."],
+    ["B", "Tag Hound", "", "A price tag drawn as a hound's head: the point is the snout with a pink nose, the tag's hole is the eye, and a floppy ear hangs over it. It says the app tags things. Lime makes it stand out in the Dock."],
+    ["C", "Fetch Folder", "Chosen", "A cobalt folder with lime floppy ears and a face on the front: the hound is your library. The friendliest of the six and closest to the current mascot, though it is busier at small sizes."],
+    ["D", "Sniffer", "", "A hound's head in profile, nose stretched out, sniffing a dashed selection box. It reads as a hound rather than a generic dog. The profile also works well as a menu-bar silhouette."],
+    ["E", "Paw Snap", "", "A lime paw print framed by screenshot crop corners. Bold and simple, like a stamp, and the easiest to recognise at 16 px. Lighter on personality."],
+    ["F", "Ear Fold", "", "A document whose dog-eared corner is literally a dog's ear. A quiet visual pun that suits a pro tool, and it sits well next to Mac utilities."],
+  ];
+  const grid = document.getElementById("grid");
+  for (const [id, name, tag, text] of concepts) {
+    const use = (cls) => `<svg class="${cls}" viewBox="0 0 100 100"><use href="#${id}"/></svg>`;
+    grid.insertAdjacentHTML("beforeend", `
+      <div class="card">
+        <div class="hero">${use("")}</div>
+        <div class="sizes light">${use("s64")}${use("s32")}${use("s16")}<svg class="glyph" viewBox="0 0 100 100"><use href="#${id}g"/></svg></div>
+        <div class="sizes dark">${use("s64")}${use("s32")}${use("s16")}<svg class="glyph" viewBox="0 0 100 100"><use href="#${id}g"/></svg></div>
+        <h2>${id} · ${name}${tag ? `<span class="tag">${tag}</span>` : ""}</h2>
+        <p>${text}</p>
+        <div class="legend">App icon · Dock 64 · Finder 32 · list 16 · menu-bar glyph</div>
+      </div>`);
+  }
+</script>
+</body>
+</html>
