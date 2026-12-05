@@ -1,0 +1,15 @@
+// The landing page at woofstack.oknice.dev: a Cloudflare Workers static-assets site.
+// Every push to main is deployed by Workers Builds (Cloudflare's Git integration),
+// with build command `node site/build.mjs`. Only index.html, og.jpg and install.sh
+// are served; site/.assetsignore keeps the rest out.
+{
+  "name": "woofstack",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./site"
+  },
+  // The oknice.dev zone is in the same Cloudflare account.
+  "routes": [
+    { "pattern": "woofstack.oknice.dev", "custom_domain": true }
+  ]
+}

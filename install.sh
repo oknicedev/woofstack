@@ -1,7 +1,7 @@
 #!/bin/bash
-# WoofStack installer: https://github.com/oknicedev/woofstack
+# WoofStack installer: https://woofstack.oknice.dev
 #
-#   curl -fsSL https://raw.githubusercontent.com/oknicedev/woofstack/main/install.sh | bash
+#   curl -fsSL https://woofstack.oknice.dev/install.sh | bash
 #
 # What it does, in order:
 #   1. Downloads WoofStack.app.zip and its .sha256 from the latest GitHub release

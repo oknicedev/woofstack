@@ -1,6 +1,6 @@
 # WoofStack
 
-**Sit. Stay. Sorted.** An OK, nice! app. WoofStack sniffs out every screenshot on your Mac,
+**Sit. Stay. Sorted.** · [woofstack.oknice.dev](https://woofstack.oknice.dev) · An OK, nice! app. WoofStack sniffs out every screenshot on your Mac,
 reads it, gives it a real name, tags it and fetches it into one tidy, searchable library.
 Everything happens on-device with Apple Vision. Your screenshots never leave the Mac; the only
 network request is a check for a new version on GitHub.
@@ -30,15 +30,20 @@ network request is a check for a new version on GitHub.
 Download **WoofStack.dmg** from the [latest release](https://github.com/oknicedev/woofstack/releases/latest)
 and drag WoofStack to Applications. The build isn't notarized, so macOS asks once: click **Done**, then
 **System Settings → Privacy & Security → Open Anyway**. Or skip that dialog with one Terminal line, which
-downloads the latest release, checks its checksum and signature, and installs it ([read the script](install.sh)):
+downloads the latest release, checks its checksum and signature, and installs it ([read the script](https://woofstack.oknice.dev/install.sh)):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/oknicedev/woofstack/main/install.sh | bash
+curl -fsSL https://woofstack.oknice.dev/install.sh | bash
 ```
 
 After that WoofStack updates itself: it checks GitHub Releases at launch and every 12 hours, shows a red
 dot on the menu bar icon when a new version is out, and **Install & Restart** downloads it, verifies the
 SHA-256, bundle id and code signature, swaps the app and relaunches.
+
+## Website
+
+`site/` is the landing page at [woofstack.oknice.dev](https://woofstack.oknice.dev), with a playable demo and the
+Terminal installer. See [site/README.md](site/README.md).
 
 ## Build & run
 

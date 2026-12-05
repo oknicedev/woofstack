@@ -100,10 +100,10 @@ gh release edit "$TAG" --notes "$BODY
 ---
 **Already using WoofStack?** A red dot on the menu bar icon means this update is waiting: click **Install & Restart** in the menu or in Settings.
 
-**New install, quickest:** paste this into Terminal. It verifies the download and avoids the macOS security dialog ([read the script](https://raw.githubusercontent.com/oknicedev/woofstack/main/install.sh)):
+**New install, quickest:** paste this into Terminal. It verifies the download and avoids the macOS security dialog ([read the script](https://woofstack.oknice.dev/install.sh)):
 
 \`\`\`bash
-curl -fsSL https://raw.githubusercontent.com/oknicedev/woofstack/main/install.sh | bash
+curl -fsSL https://woofstack.oknice.dev/install.sh | bash
 \`\`\`
 
 **New install, with the DMG:** download **WoofStack.dmg** and drag WoofStack to Applications. This build isn't notarized, so macOS first says **\"WoofStack.app\" Not Opened**: click **Done**, then **System Settings → Privacy & Security → Open Anyway**, confirm, and click **Open**. Only needed once.
