@@ -44,6 +44,17 @@ enum Detector {
         return getxattr(url.path, name, nil, 0, 0, 0) > 0
     }
 
+    /// Was this captured on this Mac (so the app in front at that moment is where it was
+    /// taken)? iPhone screenshots that arrive by AirDrop, Photos or Image Capture look
+    /// brand new, but whatever is in front on the Mac has nothing to do with them.
+    /// `originalName` is the name it arrived with (WoofStack's own renames don't count).
+    static func takenOnThisMac(_ url: URL, originalName: String, width: Int, height: Int) -> Bool {
+        let name = originalName.lowercased()
+        if name.contains("simulator") { return true }          // Xcode's Simulator: phone-sized, but on the Mac
+        if Devices.isPhoneScreen(width, height) { return false }
+        return hasScreenCaptureMarker(url) || looksLikeScreenshotName(name)
+    }
+
     /// "Screenshot 2026-12-05 at 14.32.10" → that moment. File dates change when files
     /// are copied; the name doesn't.
     static func dateFromName(_ name: String) -> Date? {

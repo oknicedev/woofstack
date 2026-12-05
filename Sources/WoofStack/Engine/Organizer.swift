@@ -23,8 +23,14 @@ enum Namer {
             "{month}": two(comps.month!), "{day}": two(comps.day!),
             "{original}": (s.originalName as NSString).deletingPathExtension,
         ]
+        // An empty part takes its separator with it: "{date} {app} – {title}" without an
+        // app is "2026-12-06 Shrink stuff", not "2026-12-06 – Shrink stuff".
+        let gap = "\u{1}"
         var out = template
-        for (k, v) in values { out = out.replacingOccurrences(of: k, with: v) }
+        for (k, v) in values { out = out.replacingOccurrences(of: k, with: v.isEmpty ? gap : v) }
+        out = out.replacingOccurrences(of: gap + #"\s*[–—\-·|_]\s*"#, with: gap, options: .regularExpression)
+        out = out.replacingOccurrences(of: #"\s*[–—\-·|_]\s*"# + gap, with: gap, options: .regularExpression)
+        out = out.replacingOccurrences(of: gap, with: "")
         return tidy(out, fallback: "\(date) at \(time)")
     }
 
