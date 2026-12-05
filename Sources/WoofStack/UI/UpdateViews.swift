@@ -74,7 +74,7 @@ struct UpdateActionButton: View {
     }
 }
 
-/// Status line plus a manual check, for About.
+/// Software-update status plus a manual check, for About.
 struct UpdateStatusRow: View {
     @ObservedObject var updater = Updater.shared
 
@@ -82,23 +82,44 @@ struct UpdateStatusRow: View {
         HStack(spacing: 8) {
             if updater.phase == .checking {
                 ProgressView().controlSize(.small)
-                Text("Checking…").foregroundStyle(.secondary)
+                Text("Checking GitHub for a new version…").foregroundStyle(.secondary)
             } else {
+                Image(systemName: symbol).foregroundStyle(tint)
                 Text(status).foregroundStyle(updater.lastCheckError != nil ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.secondary))
-                Button("Check Now") { Task { await updater.check() } }
-                    .disabled(!updater.canUpdateInPlace)
+                    .help(updater.lastCheckError ?? "")
+                if let update = updater.available {
+                    UpdateActionButton(update: update)
+                } else {
+                    Button("Check for Updates") { Task { await updater.check() } }
+                        .disabled(!updater.canUpdateInPlace)
+                        .help(updater.canUpdateInPlace ? "Look for a newer version of WoofStack on GitHub"
+                                                       : "Updates work when WoofStack runs from Applications")
+                }
             }
         }
         .font(.callout)
     }
 
+    private var symbol: String {
+        if updater.lastCheckError != nil { return "exclamationmark.triangle.fill" }
+        if updater.available != nil { return "arrow.down.circle.fill" }
+        return updater.lastChecked == nil ? "arrow.triangle.2.circlepath" : "checkmark.circle.fill"
+    }
+
+    private var tint: Color {
+        if updater.lastCheckError != nil { return .orange }
+        if updater.available != nil { return Brand.cobalt }
+        return updater.lastChecked == nil ? .secondary : .green
+    }
+
     private var status: String {
-        if let error = updater.lastCheckError { return error }
-        if let update = updater.available { return "Version \(update.version) is available" }
-        guard let last = updater.lastChecked else { return "Not checked yet" }
+        if updater.lastCheckError != nil { return "Couldn’t check for updates" }
+        if let update = updater.available { return "WoofStack \(update.version) is available" }
+        if !updater.canUpdateInPlace { return "Automatic updates are off for this copy" }
+        guard let last = updater.lastChecked else { return "Haven’t checked for updates yet" }
         let f = RelativeDateTimeFormatter()
         f.unitsStyle = .short
-        return "Up to date · checked \(f.localizedString(for: last, relativeTo: Date()))"
+        return "WoofStack is up to date · checked \(f.localizedString(for: last, relativeTo: Date()))"
     }
 }
 
