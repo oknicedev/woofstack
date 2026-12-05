@@ -1,0 +1,206 @@
+import AppKit
+import SwiftUI
+
+/// Debug hook: clicks, double-clicks and right-clicks the first visible grid cell with
+/// synthesized events sent through the window (so the real hit-testing path runs),
+/// and logs who received them.
+///
+///   swift scripts/clicktest.swift     asks a running --perf instance
+@MainActor
+enum ClickTest {
+    static let notification = Notification.Name("dev.oknice.woofstack.perf.clicktest")
+    static var log: [String] = []
+
+    static func install() {
+        guard Perf.enabled else { return }
+        DistributedNotificationCenter.default().addObserver(forName: notification, object: nil, queue: .main) { note in
+            MainActor.assumeIsolated { switch note.object as? String {
+                case "snapshot": snapshot()
+                case "glyphs": glyphs()
+                case "controls": controls()
+                case "panes": panes()
+                case "about": about()
+                default: run()
+                } }
+        }
+    }
+
+    /// Writes the main window, as drawn, to ~/Library/Logs/WoofStack/window.png.
+    static func snapshot() {
+        guard let v = ScrollTest.scrollView?.window?.contentView?.superview ?? ScrollTest.scrollView?.window?.contentView,
+              let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return }
+        v.cacheDisplay(in: v.bounds, to: rep)
+        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/WoofStack/window.png")
+        try? rep.representation(using: .png, properties: [:])?.write(to: url)
+        Perf.log("clicktest: snapshot → \(url.path)")
+    }
+
+    /// Renders the hound at its UI sizes, light and dark, plus the menu-bar icon,
+    /// to ~/Library/Logs/WoofStack/glyphs.png.
+    static func glyphs() {
+        let row = { (scheme: ColorScheme) in
+            HStack(alignment: .bottom, spacing: 18) {
+                HoundGlyph(size: 96); HoundGlyph(size: 64, mood: .happy); HoundGlyph(size: 48); HoundGlyph(size: 30); HoundGlyph(size: 18)
+                Image(nsImage: MenuBarIcon.image).renderingMode(.template).foregroundStyle(.primary)
+                Image(nsImage: MenuBarIcon.image).renderingMode(.template).foregroundStyle(.primary).scaleEffect(3).frame(width: 66, height: 54)
+            }
+            .padding(20).background(scheme == .dark ? Color(white: 0.12) : Color(white: 0.95))
+            .environment(\.colorScheme, scheme)
+        }
+        let r = ImageRenderer(content: VStack(spacing: 0) { row(.light); row(.dark) })
+        r.scale = 2
+        guard let img = r.nsImage, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) else { return }
+        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/WoofStack/glyphs.png")
+        try? rep.representation(using: .png, properties: [:])?.write(to: url)
+        Perf.log("clicktest: glyphs → \(url.path)")
+    }
+
+    /// Renders tag chips, the Add tag field and the button styles, light and dark,
+    /// to ~/Library/Logs/WoofStack/controls.png (checks alignment; hover needs a pointer).
+    static func controls() {
+        let row = { (scheme: ColorScheme) in
+            VStack(alignment: .leading, spacing: 14) {
+                FlowLayout(spacing: 6) {
+                    TagChip(text: "invoices", style: .user(.none), remove: {})
+                    TagChip(text: "client", style: .user(.blue), remove: {})
+                    TagChip(text: "ShrinkRay", style: .auto, remove: {})
+                    TagChip(text: "selection", style: .auto, remove: {})
+                    TagChip(text: "design", style: .learned(.none), remove: {})
+                    AddTagField(completer: TagCompleter(), submit: { _ in })
+                }
+                HStack(spacing: 6) { TagChip(text: "bugs", style: .suggestion); TagChip(text: "ui", style: .suggestion) }
+                let comp: TagCompleter = {
+                    let c = TagCompleter()
+                    c.text = String(Library.shared.stats.byTag.first?.0.prefix(2) ?? "in")
+                    c.focused = true
+                    return c
+                }()
+                TagCompletionList(completer: comp) { _ in }.frame(width: 260)
+                    .environmentObject(Library.shared)
+                LookalikeReviewBar(tag: "invoices", ids: Array(AppModel.shared.results.prefix(14).map(\.id)))
+                    .environmentObject(Library.shared).environmentObject(AppModel.shared)
+                HStack {
+                    Button {} label: { Label("Text", systemImage: "text.viewfinder") }.buttonStyle(SoftButtonStyle(selected: true))
+                    Button {} label: { Label("Copy", systemImage: "doc.on.doc") }.buttonStyle(SoftButtonStyle())
+                    Button {} label: { Label("Open in Preview", systemImage: "pencil.tip.crop.circle") }.buttonStyle(SoftButtonStyle())
+                    Button {} label: { Image(systemName: "xmark") }.buttonStyle(IconButtonStyle(size: 30))
+                }
+                HStack {
+                    Button("Tag them all") {}.buttonStyle(SoftButtonStyle(prominent: true, compact: true))
+                    Button("Review") {}.buttonStyle(SoftButtonStyle(compact: true))
+                    Button("Trash", role: .destructive) {}.buttonStyle(SoftButtonStyle(compact: true))
+                    Button("Show in Finder") {}.buttonStyle(LinkTextStyle())
+                }
+            }
+            .frame(width: 720, alignment: .leading)
+            .padding(20).background(scheme == .dark ? Color(white: 0.14) : Color(white: 0.96))
+            .environment(\.colorScheme, scheme)
+        }
+        let r = ImageRenderer(content: VStack(spacing: 0) { row(.light); row(.dark) })
+        r.scale = 2
+        guard let img = r.nsImage, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) else { return }
+        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/WoofStack/controls.png")
+        try? rep.representation(using: .png, properties: [:])?.write(to: url)
+        Perf.log("clicktest: controls → \(url.path)")
+    }
+
+    /// Draws the real sidebar and inspector offscreen (for the shot with the most going
+    /// on: tags, links, text), light and dark, to ~/Library/Logs/WoofStack/panes.png.
+    static func panes() {
+        let lib = Library.shared, model = AppModel.shared
+        let pick = model.results.prefix(300).max { a, b in
+            func score(_ s: Shot) -> Int { (s.tags.count + s.autoTags.count) * 3 + s.links.count * 4 + min(s.text.count, 400) / 100 }
+            return score(a) < score(b)
+        }
+        if let pick { model.selection = [pick.id]; model.anchor = pick.id }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            func shot(_ v: some View, _ size: NSSize, _ dark: Bool) -> NSBitmapImageRep? {
+                let host = NSHostingView(rootView: v.environmentObject(lib).environmentObject(model)
+                    .frame(width: size.width, height: size.height)
+                    .background(Color(nsColor: .windowBackgroundColor)))
+                host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                host.frame = NSRect(origin: .zero, size: size)
+                let win = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+                win.contentView = host
+                host.layoutSubtreeIfNeeded()
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return nil }
+                host.cacheDisplay(in: host.bounds, to: rep)
+                return rep
+            }
+            let size = NSSize(width: 300, height: 1150)
+            let reps = [shot(Sidebar(), NSSize(width: 250, height: 1150), false), shot(Inspector(), size, false), shot(Inspector(), size, true)].compactMap { $0 }
+            let total = NSSize(width: reps.reduce(0) { $0 + CGFloat($1.pixelsWide) / 2 } + 20, height: 1150)
+            let img = NSImage(size: total, flipped: false) { _ in
+                var x: CGFloat = 0
+                for r in reps { let w = CGFloat(r.pixelsWide) / 2; r.draw(in: NSRect(x: x, y: 0, width: w, height: 1150)); x += w + 10 }
+                return true
+            }
+            guard let tiff = img.tiffRepresentation, let out = NSBitmapImageRep(data: tiff) else { return }
+            let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/WoofStack/panes.png")
+            try? out.representation(using: .png, properties: [:])?.write(to: url)
+            Perf.log("clicktest: panes → \(url.path) (shot \(pick?.id ?? 0))")
+        }
+    }
+
+    /// Draws Settings › About, light and dark, to ~/Library/Logs/WoofStack/about.png.
+    static func about() {
+        func draw(_ dark: Bool) -> NSBitmapImageRep? {
+            let host = NSHostingView(rootView: AboutSettings().environmentObject(Library.shared)
+                .frame(width: 580).background(Color(nsColor: .windowBackgroundColor)))
+            host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            host.frame = NSRect(x: 0, y: 0, width: 580, height: 540)
+            let win = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            win.contentView = host
+            host.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+            guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return nil }
+            host.cacheDisplay(in: host.bounds, to: rep)
+            return rep
+        }
+        let reps = [draw(false), draw(true)].compactMap { $0 }
+        let img = NSImage(size: NSSize(width: 1170, height: 540), flipped: false) { _ in
+            for (i, r) in reps.enumerated() { r.draw(in: NSRect(x: CGFloat(i) * 590, y: 0, width: 580, height: 540)) }
+            return true
+        }
+        guard let tiff = img.tiffRepresentation, let out = NSBitmapImageRep(data: tiff) else { return }
+        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/WoofStack/about.png")
+        try? out.representation(using: .png, properties: [:])?.write(to: url)
+        Perf.log("clicktest: about → \(url.path)")
+    }
+
+    static func note(_ s: String) { log.append(s); Perf.log("clicktest: \(s)") }
+
+    static func run() {
+        guard let scroll = ScrollTest.scrollView, let cv = scroll.documentView as? NSCollectionView,
+              let window = cv.window, let ip = cv.indexPathsForVisibleItems().sorted().first,
+              let item = cv.item(at: ip) else { Perf.log("clicktest: no grid"); return }
+        AppModel.shared.previewID = nil
+        let p = window.contentView!.convert(NSPoint(x: item.view.bounds.midX, y: item.view.bounds.midY), from: item.view)
+        let pw = window.contentView!.convert(p, to: nil)
+        let hit = window.contentView!.hitTest(p)
+        note("hit view: \(hit.map { String(describing: type(of: $0)) } ?? "nil")")
+        func send(_ type: NSEvent.EventType, _ count: Int) {
+            let e = NSEvent.mouseEvent(with: type, location: pw, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1)!
+            window.sendEvent(e)
+        }
+        // mouseDown runs a tracking loop until mouseUp: queue the up first.
+        window.postEvent(NSEvent.mouseEvent(with: .leftMouseUp, location: pw, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 0)!, atStart: false)
+        send(.leftMouseDown, 1)
+        window.postEvent(NSEvent.mouseEvent(with: .leftMouseUp, location: pw, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 2, pressure: 0)!, atStart: false)
+        send(.leftMouseDown, 2)
+        note("after double-click: previewID=\(AppModel.shared.previewID.map(String.init) ?? "nil")")
+        AppModel.shared.previewID = nil
+        // A context menu tracks modally; close it right after it opens.
+        RunLoop.main.perform(inModes: [.eventTracking]) {
+            note("menu open: \(ShotMenu.last?.items.count ?? 0) items")
+            ShotMenu.last?.cancelTracking()
+        }
+        ShotMenu.last = nil
+        send(.rightMouseDown, 1)
+        note("after right-click: menu=\(ShotMenu.last != nil)")
+    }
+}

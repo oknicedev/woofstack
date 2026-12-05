@@ -1,0 +1,7 @@
+// Asks a running `WoofStack --perf` to click, double-click and right-click a grid cell;
+//   swift scripts/clicktest.swift snapshot   saves the window to ~/Library/Logs/WoofStack/window.png
+// results land in ~/Library/Logs/WoofStack/perf.log as "clicktest" lines.
+import Foundation
+DistributedNotificationCenter.default().postNotificationName(
+    Notification.Name("dev.oknice.woofstack.perf.clicktest"), object: CommandLine.arguments.dropFirst().first, userInfo: nil, deliverImmediately: true)
+print("asked WoofStack to click; see ~/Library/Logs/WoofStack/perf.log")
