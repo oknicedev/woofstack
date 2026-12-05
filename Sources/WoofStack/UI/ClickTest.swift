@@ -23,6 +23,7 @@ enum ClickTest {
                 case "update": update()
                 case "quickfind": quickFind()
                 case "toast": toast()
+                case "search": searchReset()
                 default: run()
                 } }
         }
@@ -274,6 +275,20 @@ enum ClickTest {
         let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/WoofStack/toast.png")
         try? out.representation(using: .png, properties: [:])?.write(to: url)
         Perf.log("clicktest: toast → \(url.path)")
+    }
+
+    /// A new search should start from All Screenshots; narrowing during a search sticks.
+    static func searchReset() {
+        let m = AppModel.shared
+        m.search = ""; m.sidebar = .favorites
+        m.search = "s"
+        let afterNew = m.sidebar == .all
+        m.sidebar = .favorites; m.search = "sl"
+        let keptWhileSearching = m.sidebar == .favorites
+        m.search = ""; m.search = "x"
+        let resetAgain = m.sidebar == .all
+        m.search = ""
+        Perf.log("clicktest: search newSearchResets=\(afterNew) narrowingSticks=\(keptWhileSearching) nextSearchResets=\(resetAgain)")
     }
 
     static func note(_ s: String) { log.append(s); Perf.log("clicktest: \(s)") }

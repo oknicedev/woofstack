@@ -108,7 +108,11 @@ final class AppModel: ObservableObject {
     static let shared = AppModel()
 
     @Published var sidebar: SidebarItem? = .all
-    @Published var search = ""
+    /// A new search (the field going from empty to typed) looks through everything, not
+    /// just the folder, kind or tag picked before. Picking one while searching still narrows it.
+    @Published var search = "" {
+        didSet { if oldValue.isEmpty && !search.isEmpty && sidebar != .all { sidebar = .all } }
+    }
     @Published var selection: Set<Int64> = []
     @Published var anchor: Int64?                // last clicked, for shift-click and arrows
     @Published var previewID: Int64?
