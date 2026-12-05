@@ -117,6 +117,7 @@ enum ClickTest {
             return score(a) < score(b)
         }
         if let pick { model.selection = [pick.id]; model.anchor = pick.id }
+        if ProcessInfo.processInfo.environment["WS_MULTI"] != nil { model.selection = Set(model.results.prefix(4).map(\.id)) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             func shot(_ v: some View, _ size: NSSize, _ dark: Bool) -> NSBitmapImageRep? {
                 let host = NSHostingView(rootView: v.environmentObject(lib).environmentObject(model)

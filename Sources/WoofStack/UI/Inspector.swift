@@ -411,15 +411,18 @@ struct MultiInspector: View {
                                 .buttonStyle(SoftButtonStyle(compact: true, fill: true))
                         }
                         GridRow {
-                            Menu {
-                                ForEach(ShotCategory.allCases) { k in
-                                    Button { library.setCategory(k, for: ids) } label: { Label(k.title, systemImage: k.symbol) }
+                            // A plain button that pops the menu, so it looks and hovers like its neighbours
+                            // (a SwiftUI Menu ignores the button style and doesn't fill its column).
+                            Button {
+                                let menu = NSMenu()
+                                for k in ShotCategory.allCases {
+                                    let item = menu.add(k.title) { library.setCategory(k, for: ids) }
+                                    item.image = NSImage(systemSymbolName: k.symbol, accessibilityDescription: nil)
+                                    item.state = shots.allSatisfy({ $0.category == k }) ? .on : .off
                                 }
-                            } label: { Label("Set Kind", systemImage: "square.grid.2x2").frame(maxWidth: .infinity) }
-                                .menuStyle(.borderlessButton).menuIndicator(.hidden)
-                                .padding(.vertical, 3)
-                                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.primary.opacity(0.06)))
-                                .hoverHighlight(corner: 7, inset: 0)
+                                menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+                            } label: { Label("Set Kind", systemImage: "square.grid.2x2") }
+                                .buttonStyle(SoftButtonStyle(compact: true, fill: true))
                             Button(role: .destructive) { model.trashSelection() } label: { Label("Trash", systemImage: "trash") }
                                 .buttonStyle(SoftButtonStyle(compact: true, fill: true))
                         }

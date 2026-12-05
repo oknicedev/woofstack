@@ -936,12 +936,12 @@ final class TagFieldCompletion: NSObject, NSTextFieldDelegate {
     }
 }
 
-private final class ClosureItem: NSMenuItem {
+final class ClosureItem: NSMenuItem {
     var run: (() -> Void)?
     @objc func fire() { run?() }
 }
 
-private extension NSMenu {
+extension NSMenu {
     @discardableResult
     func add(_ title: String, key: String = "", mods: NSEvent.ModifierFlags = .command, enabled: Bool = true, _ run: @escaping () -> Void) -> NSMenuItem {
         // Shortcuts are shown for discoverability; the main menu and grid handle the keys.
