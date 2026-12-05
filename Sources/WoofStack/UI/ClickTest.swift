@@ -21,6 +21,7 @@ enum ClickTest {
                 case "panes": panes()
                 case "about": about()
                 case "update": update()
+                case "quickfind": quickFind()
                 default: run()
                 } }
         }
@@ -216,6 +217,33 @@ enum ClickTest {
         Perf.log("clicktest: update → \(url.path)")
         Updater.shared.debugSetAvailable(nil)
         #endif
+    }
+
+    /// Opens Quick Find the way the hotkey does (WoofStack in the background) and logs
+    /// whether the search field has the cursor and receives typed keys.
+    static func quickFind() {
+        let front = NSWorkspace.shared.frontmostApplication?.localizedName ?? "?"
+        let activeBefore = NSApp.isActive
+        QuickFindController.shared.show()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            let qf = QuickFindController.shared
+            let key = NSApp.keyWindow is QuickPanel
+            var typed = "?"
+            if let p = NSApp.windows.first(where: { $0 is QuickPanel }) {
+                for ch in ["d", "o", "g"] {
+                    for type in [NSEvent.EventType.keyDown, .keyUp] {
+                        if let e = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: p.windowNumber,
+                                                    context: nil, characters: ch, charactersIgnoringModifiers: ch, isARepeat: false, keyCode: 0) { p.sendEvent(e) }
+                    }
+                }
+                typed = (p.firstResponder as? NSTextView)?.string ?? "nil"
+            }
+            Perf.log("clicktest: quickfind front-before=\(front) activeBefore=\(activeBefore) panelKey=\(key) fieldFocused=\(qf.isSearchFieldFocused) appActive=\(NSApp.isActive) typed=\(typed)")
+            qf.close()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                Perf.log("clicktest: quickfind after close: appActive=\(NSApp.isActive) front=\(NSWorkspace.shared.frontmostApplication?.localizedName ?? "?")")
+            }
+        }
     }
 
     static func note(_ s: String) { log.append(s); Perf.log("clicktest: \(s)") }
