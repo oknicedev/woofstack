@@ -344,6 +344,7 @@ enum SettingsTab {
 struct AboutSettings: View {
     @EnvironmentObject var library: Library
     static let repo = URL(string: "https://github.com/oknicedev/woofstack")!
+    static let site = URL(string: "https://woofstack.oknice.dev")!
 
     private var version: String {
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
@@ -396,16 +397,20 @@ struct AboutSettings: View {
                 }
 
                 HStack(spacing: 8) {
-                    Button { NSWorkspace.shared.open(Self.repo) } label: { Label("Source on GitHub", systemImage: "chevron.left.forwardslash.chevron.right") }
+                    Button { NSWorkspace.shared.open(Self.site) } label: { Label("Website", systemImage: "globe") }
                         .buttonStyle(SoftButtonStyle(compact: true, fill: true))
-                    Button { NSWorkspace.shared.open(Self.repo.appendingPathComponent("issues")) } label: { Label("Report an Issue", systemImage: "ladybug") }
+                        .help(Self.site.host() ?? "")
+                    Button { NSWorkspace.shared.open(Self.repo) } label: { Label("Source Code", systemImage: "chevron.left.forwardslash.chevron.right") }
+                        .buttonStyle(SoftButtonStyle(compact: true, fill: true))
+                    Button { NSWorkspace.shared.open(Self.repo.appendingPathComponent("issues")) } label: { Label("Report Issue", systemImage: "ladybug") }
                         .buttonStyle(SoftButtonStyle(compact: true, fill: true))
                     Button { NSWorkspace.shared.open(Self.repo.appendingPathComponent("blob/main/LICENSE")) } label: { Label("MIT License", systemImage: "doc.text") }
                         .buttonStyle(SoftButtonStyle(compact: true, fill: true))
                 }
 
                 VStack(spacing: 3) {
-                    Text("An OK, nice! app · Low drama, high five.").font(.callout.weight(.medium))
+                    Text("An [OK, nice!](https://oknice.dev) app · Low drama, high five.").font(.callout.weight(.medium))
+                        .tint(Brand.cobalt)
                     Text((Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as? String)?
                             .components(separatedBy: " · ").first ?? "© 2026 OK, nice!")
                         .font(.caption).foregroundStyle(.secondary)
