@@ -16,7 +16,9 @@ final class AppCatalog: @unchecked Sendable {
     private var timeline: [(Date, App)] = []
     private var observer: Any?
 
-    private static let ignored: Set<String> = ["com.apple.screencaptureui", "com.apple.Screenshot", "dev.oknice.woofstack", "dev.oknice.snaphound",
+    // Apps that come forward because of the capture itself, never what's being captured.
+    // WoofStack isn't here: screenshots of WoofStack are screenshots of WoofStack.
+    private static let ignored: Set<String> = ["com.apple.screencaptureui", "com.apple.Screenshot", "dev.oknice.snaphound",
                                                "com.apple.loginwindow", "com.apple.dock", "com.apple.notificationcenterui",
                                                "com.apple.controlcenter", "com.apple.Spotlight", "cc.ffitch.shottr",
                                                "pl.maketheweb.cleanshotx", "com.apple.WindowManager"]

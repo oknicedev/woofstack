@@ -46,6 +46,7 @@ final class Library: ObservableObject {
     private var byPath: [String: Int64] = [:]
     private var inFlight: Set<Int64> = []
     private var liveIDs: Set<Int64> = []
+    private var renameAfterReading: Set<Int64> = []   // names that carried a wrong app
     private var selfMoved: [String: Date] = [:]
     private var publishScheduled = false
     private var watcher: Watcher?
@@ -99,9 +100,32 @@ final class Library: ObservableObject {
         ioQueue.async { AppCatalog.shared.load() }
         TagLearner.shared.rebuild(from: Array(byID.values))
         verifyFiles()
+        repairWrongApps()
         restartWatcher()
         rescan()
         autoTrashIfWanted()
+    }
+
+    /// Screenshots that arrived from elsewhere (iPhone imports, AirDrop) used to get
+    /// whatever app was in front on the Mac. Forget that app, read them again and, if
+    /// WoofStack named the file, fix the name. Runs once.
+    private func repairWrongApps() {
+        let key = "repairedWrongAppsV1"
+        guard !Prefs.defaults.bool(forKey: key) else { return }
+        Prefs.defaults.set(true, forKey: key)
+        let suspects = byID.values.filter { s in
+            !s.bundleID.isEmpty && s.status == .analyzed && !Devices.isMacScreen(s.width, s.height)
+                && !Detector.takenOnThisMac(s.url, originalName: s.originalName, width: s.width, height: s.height)
+        }
+        guard !suspects.isEmpty else { return }
+        Perf.log("repairWrongApps: \(suspects.count) screenshots lose a guessed app")
+        for var s in suspects {
+            s.app = ""; s.bundleID = ""
+            s.rebuildSearchBlob()
+            store(s)
+            if s.renamed { renameAfterReading.insert(s.id) }
+            enqueue(s.id, priority: false)
+        }
     }
 
     func restartWatcher() {
@@ -198,7 +222,8 @@ final class Library: ObservableObject {
                 s.width = info?.width ?? 0
                 s.height = info?.height ?? 0
                 let isLive = live && Date().timeIntervalSince(s.created) < 120
-                if isLive, let app = AppCatalog.shared.frontmost(at: s.created) { s.app = app.name; s.bundleID = app.bundleID }
+                if isLive, Detector.takenOnThisMac(url, originalName: s.originalName, width: s.width, height: s.height),
+                   let app = AppCatalog.shared.frontmost(at: s.created) { s.app = app.name; s.bundleID = app.bundleID }
                 s.rebuildSearchBlob()
                 fresh.append((s, isLive))
             }
@@ -291,6 +316,10 @@ final class Library: ObservableObject {
         s.rebuildSearchBlob()
         store(s)
 
+        if renameAfterReading.remove(id) != nil, s.renamed, Prefs.autoRename {
+            organize([id], rename: true, move: false, batch: "fix-app-\(UUID().uuidString)")
+            return
+        }
         let live = liveIDs.remove(id) != nil
         let wantsRename = Prefs.autoRename && (live || tidyThis || Prefs.defaults.bool(forKey: Prefs.Key.renameExisting)) && !s.renamed
         let wantsMove = Prefs.placement == .library && live
