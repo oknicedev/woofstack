@@ -81,11 +81,11 @@ That's because this build isn't notarized by Apple. There are two ways to open i
 
    Open Terminal (Applications → Utilities → Terminal), paste this and press Return:
 
-   curl -fsSL https://raw.githubusercontent.com/oknicedev/woofstack/main/install.sh | bash
+   curl -fsSL https://woofstack.oknice.dev/install.sh | bash
 
    It downloads WoofStack from GitHub, checks its checksum, installs it in
    Applications and opens it. No password needed. Read the script first:
-   https://github.com/oknicedev/woofstack/blob/main/install.sh
+   https://woofstack.oknice.dev/install.sh
 
 
 2. THE SYSTEM SETTINGS WAY
@@ -98,7 +98,7 @@ That's because this build isn't notarized by Apple. There are two ways to open i
 
 You only need to do this once. Later versions install from inside the app:
 a red dot on the menu bar icon means an update is waiting.
-https://github.com/oknicedev/woofstack
+https://woofstack.oknice.dev
 TXT
 # Build the writable image in a neutral temp folder: Finder's background-image
 # alias records where the image file lives, and that ends up inside the DMG.
