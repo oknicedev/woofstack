@@ -19,19 +19,19 @@
 	<key>CFBundleShortVersionString</key>
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
-	<string>1</string>
+	<string>2</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.productivity</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
-	<key>NSHighResolutionCapable</key>
-	<true/>
 	<key>NSDesktopFolderUsageDescription</key>
 	<string>WoofStack looks for screenshots on your Desktop so it can name, tag and tidy them.</string>
-	<key>NSDownloadsFolderUsageDescription</key>
-	<string>WoofStack looks for screenshots in Downloads so it can name, tag and tidy them.</string>
 	<key>NSDocumentsFolderUsageDescription</key>
 	<string>WoofStack looks for screenshots in Documents so it can name, tag and tidy them.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>WoofStack looks for screenshots in Downloads so it can name, tag and tidy them.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 OK, nice! · Low drama, high five.</string>
 	<key>NSSupportsAutomaticTermination</key>
