@@ -96,6 +96,37 @@ h1 .line { display: block; }
 .copy { flex: none; display: grid; place-items: center; height: 36px; padding: 0 12px; border-radius: 11px; border: 0; background: rgba(255,255,255,.08); font: 600 13px/1 system-ui, sans-serif; cursor: pointer; transition: background .2s, transform .2s var(--snappy); }
 .copy:hover { background: rgba(255,255,255,.16); }
 .copy.done { background: var(--lime); color: #0A1100; transform: scale(1.05); }
+/* ───────── Install pop-up ───────── */
+.dl { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 34px 30px 28px; border: 0; border-radius: 26px; color: var(--ink); background: color-mix(in srgb, var(--bg-2) 98%, transparent); box-shadow: 0 40px 120px -20px rgba(0,0,0,.6), 0 0 0 1px var(--line), inset 0 1px 0 rgba(255,255,255,.08); overflow: auto; text-align: left; }
+.dl[open] { animation: dl-in .28s var(--snappy); }
+.dl::backdrop { background: rgba(4,6,20,.74); }
+@keyframes dl-in { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+.dl-close { position: absolute; right: 14px; top: 14px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: var(--ink-2); cursor: pointer; font-size: 14px; }
+.dl-close:hover { color: var(--ink); }
+.dl-view { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.dl-view > * { min-width: 0; margin: 0; }
+.dl-view[hidden] { display: none; }
+.dl h3 { font: 800 28px/1.1 var(--display); letter-spacing: -.02em; }
+.dl-sub, .dl-note { color: var(--ink-2); font-size: 14.5px; }
+.dl-note a, .dl-link { color: var(--cobalt-2); }
+.dl-link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; }
+.dl-mobile { display: none; padding: 10px 14px; border-radius: 12px; background: rgba(198,255,61,.12); color: var(--ink); font-size: 14.5px; }
+@media (hover: none) and (pointer: coarse) { .dl-mobile { display: block; } }
+.dl-rec { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 18px; border-radius: 18px; border: 1px solid rgba(198,255,61,.4); background: linear-gradient(160deg, rgba(61,107,255,.16), rgba(198,255,61,.06)); }
+.dl-rec p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+.dl-rec-head { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.dl-badge { padding: 4px 9px; border-radius: 999px; font: 700 11px/1 system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #0A1100; background: var(--lime); }
+.dl .cmd { height: auto; min-height: 52px; padding: 8px 8px 8px 16px; }
+.dl .cmd code { white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
+.dl-script { justify-self: start; font-size: 14px; color: var(--cobalt-2); }
+.dl-or { display: flex; align-items: center; gap: 12px; color: var(--ink-3); font-size: 13px; }
+.dl-or::before, .dl-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.dl-dmg { justify-content: center; }
+.dl-steps { margin: 0; padding: 0; list-style: none; counter-reset: d; display: grid; gap: 10px; }
+.dl-steps li { counter-increment: d; position: relative; padding: 12px 14px 12px 50px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 15px; color: var(--ink-2); }
+.dl-steps li::before { content: counter(d); position: absolute; left: 14px; top: 11px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 700 12px/1 system-ui, sans-serif; color: #0A1100; background: var(--lime); }
+.dl-steps b, .dl-steps i { color: var(--ink); font-style: normal; }
+.dl-steps kbd { font: 600 13px/1 system-ui, sans-serif; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.1); color: var(--ink); }
 .fine { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--ink-3); }
 .fine span::before { content: "✓"; color: var(--lime); margin-right: 6px; font-weight: 700; }
 
@@ -656,6 +687,40 @@ footer .foot-text a { color: var(--ink-2); }
 </section>
 </main>
 
+<dialog class="dl" id="dlDialog" aria-labelledby="dlTitle">
+  <button type="button" class="dl-close" id="dlClose" aria-label="Close">✕</button>
+
+  <div class="dl-view" data-view="choose">
+    <span class="hound-slot" data-size="60" aria-hidden="true"></span>
+    <h3 id="dlTitle">Install WoofStack</h3>
+    <p class="dl-mobile">WoofStack is a Mac app. Open this page on your Mac to install it.</p>
+    <div class="dl-rec">
+      <div class="dl-rec-head"><span class="dl-badge">Recommended</span><b>One Terminal command</b></div>
+      <p>Paste it into Terminal (Applications → Utilities). It downloads WoofStack from GitHub, checks it, installs it in Applications and opens it. No security warnings, no password.</p>
+      <div class="cmd"><code>curl -fsSL https://woofstack.oknice.dev/install.sh | bash</code><button class="copy" data-copy="curl -fsSL https://woofstack.oknice.dev/install.sh | bash" aria-label="Copy the install command">Copy</button></div>
+      <a class="dl-script" href="install.sh" target="_blank" rel="noopener">Read the script first ↗</a>
+    </div>
+    <div class="dl-or"><span>or</span></div>
+    <a class="btn btn-ghost dl-dmg" id="dlDmg" href="https://github.com/oknicedev/woofstack/releases/latest/download/WoofStack.dmg"><svg aria-hidden="true"><use href="#i-dl"/></svg>Download WoofStack.dmg</a>
+    <p class="dl-note">The DMG needs one extra step in System Settings the first time, because this build isn't notarized by Apple. We'll walk you through it.</p>
+  </div>
+
+  <div class="dl-view" data-view="steps" hidden>
+    <span class="hound-slot" data-size="60" aria-hidden="true"></span>
+    <h3 id="dlStepsTitle">Your download has started</h3>
+    <p class="dl-sub">While WoofStack.dmg downloads, here's what happens next:</p>
+    <ol class="dl-steps">
+      <li><b>Open WoofStack.dmg</b> from your Downloads.</li>
+      <li><b>Drag WoofStack</b> onto the Applications folder.</li>
+      <li><b>Open WoofStack</b> from Applications. macOS says <i>“WoofStack.app” Not Opened</i>: click <b>Done</b>, not Move to Trash.</li>
+      <li>Go to <b>System Settings → Privacy &amp; Security</b>, scroll down to <b>Security</b>, click <b>Open Anyway</b>, confirm with your password, then click <b>Open</b>.</li>
+      <li><b>Take a screenshot</b>, then press <kbd>⇧⌘2</kbd> and type what you remember. Fetched!</li>
+    </ol>
+    <p class="dl-note">Step 4 is only needed once; updates install from inside the app. Download didn't start? <a id="dlRetry" href="https://github.com/oknicedev/woofstack/releases/latest/download/WoofStack.dmg">Try again</a>.
+      Rather skip step 4? <button type="button" class="dl-link" id="dlBack">Use the Terminal command instead</button></p>
+  </div>
+</dialog>
+
 <footer>
   <div class="wrap">
     <a class="okmark" href="https://oknice.dev" aria-label="oknice.dev: Low drama, high five."><b>oknice<span>.</span>dev</b><small>Low drama, high five.</small></a>
@@ -709,6 +774,30 @@ function jolt() { glitch.classList.remove("jolt"); void glitch.offsetWidth; glit
 glitch.addEventListener("pointerenter", jolt);
 if (!reduceMotion) setInterval(() => { if (!document.hidden) jolt(); }, 4200);
 document.querySelectorAll(".bx").forEach(b => b.addEventListener("pointermove", e => { const r = b.getBoundingClientRect(); b.style.setProperty("--mx", (e.clientX - r.left) + "px"); b.style.setProperty("--my", (e.clientY - r.top) + "px"); }));
+
+/* ───────── Install pop-up: download buttons open it (⌘/Ctrl/Shift/Alt-click still downloads directly) ───────── */
+{
+  const dl = $("dlDialog");
+  const view = name => {
+    dl.querySelectorAll(".dl-view").forEach(v => v.hidden = v.dataset.view !== name);
+    dl.setAttribute("aria-labelledby", name === "steps" ? "dlStepsTitle" : "dlTitle");
+  };
+  document.querySelectorAll(".js-dl").forEach(a => a.addEventListener("click", e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    view("choose");
+    if (!dl.open) dl.showModal();
+  }));
+  // Let the browser follow the link (that starts the download), then show what to do next.
+  for (const id of ["dlDmg", "dlRetry"]) $(id).addEventListener("click", () => setTimeout(() => view("steps"), 0));
+  $("dlBack").addEventListener("click", () => view("choose"));
+  $("dlClose").addEventListener("click", () => dl.close());
+  dl.addEventListener("click", e => {   // close on a click on the backdrop, not on the box's padding
+    if (e.target !== dl) return;
+    const r = dl.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dl.close();
+  });
+}
 
 /* ───────── Copy buttons ───────── */
 document.querySelectorAll(".copy").forEach(b => b.addEventListener("click", async () => {
