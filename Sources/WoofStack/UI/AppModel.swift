@@ -109,7 +109,7 @@ final class AppModel: ObservableObject {
 
     @Published var sidebar: SidebarItem? = .all
     /// A new search (the field going from empty to typed) looks through everything, not
-    /// just the folder, kind or tag picked before. Picking one while searching still narrows it.
+    /// just the folder, kind or tag picked before. Picking one in the sidebar clears the search.
     @Published var search = "" {
         didSet { if oldValue.isEmpty && !search.isEmpty && sidebar != .all { sidebar = .all } }
     }

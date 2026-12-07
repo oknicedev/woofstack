@@ -127,7 +127,11 @@ struct Sidebar: View {
     var body: some View {
         let _ = Perf.tick("Sidebar.body")
         let st = library.stats
-        List(selection: $model.sidebar) {
+        List(selection: Binding(get: { model.sidebar }, set: { item in
+            // Picking something in the sidebar leaves the search behind.
+            if !model.search.isEmpty { model.search = "" }
+            model.sidebar = item
+        })) {
             PinnedSection()
             Section {
                 row(.all, "photo.stack", st.total, tint: Brand.cobalt)
