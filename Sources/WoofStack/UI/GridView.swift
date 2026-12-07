@@ -286,7 +286,12 @@ final class GridLayout: NSCollectionViewLayout {
 
     override func prepare() {
         super.prepare()
-        guard dirty || abs(viewWidth - width) > 0.5, let cv = collectionView else { return }
+        guard let cv = collectionView else { return }
+        // Also rebuild when the data's shape no longer matches what we measured: a search
+        // can swap the results without an invalidation that says the counts changed.
+        let ns = cv.numberOfSections
+        if !dirty, ns != sections.count || (0..<ns).contains(where: { cv.numberOfItems(inSection: $0) != sections[$0].count }) { dirty = true }
+        guard dirty || abs(viewWidth - width) > 0.5 else { return }
         Perf.measure("GridLayout.prepare") {
             dirty = false
             width = viewWidth
@@ -318,8 +323,9 @@ final class GridLayout: NSCollectionViewLayout {
         let ctx = super.invalidationContext(forBoundsChange: newBounds)
         if abs(newBounds.width - width) > 0.5 { dirty = true; return ctx }
         // A plain scroll: only the headers near the top move.
-        let now = headerPaths(in: newBounds)
-        let paths = now.union(lastHeaders)
+        let ns = collectionView?.numberOfSections ?? 0
+        let now = headerPaths(in: newBounds).filter { $0.section < ns }
+        let paths = now.union(lastHeaders.filter { $0.section < ns })
         lastHeaders = now
         if !paths.isEmpty { ctx.invalidateSupplementaryElements(ofKind: NSCollectionView.elementKindSectionHeader, at: paths) }
         return ctx
@@ -368,7 +374,7 @@ final class GridLayout: NSCollectionViewLayout {
     }
 
     override func layoutAttributesForElements(in rect: NSRect) -> [NSCollectionViewLayoutAttributes] {
-        guard !sections.isEmpty else { return [] }
+        guard !sections.isEmpty, sections.count == collectionView?.numberOfSections else { return [] }
         var out: [NSCollectionViewLayoutAttributes] = []
         var s = firstSection(below: rect.minY)
         let rowH = item.height + lineSpacing
