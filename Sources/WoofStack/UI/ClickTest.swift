@@ -25,6 +25,7 @@ enum ClickTest {
                 case "toast": toast()
                 case "search": searchReset()
                 case "previewclose": previewClose()
+                case "toastwindow": toastWindow()
                 default: run()
                 } }
         }
@@ -325,6 +326,25 @@ enum ClickTest {
                     note("+\(ms)ms hit: \(hit.map { String(describing: type(of: $0)) } ?? "nil"), fr: \(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil")")
                 }
             }
+        }
+    }
+
+    /// Shows the real Copied and Fetched toasts and saves each panel, as drawn, to
+    /// ~/Library/Logs/WoofStack/toast-*.png, logging the panel and content sizes.
+    static func toastWindow() {
+        func capture(_ name: String) {
+            guard let panel = Toaster.shared.panelForTesting, let v = panel.contentView?.subviews.first else { return }
+            note("toast \(name): panel \(panel.frame.size), content wants \((v as? NSHostingView<ToastView>).map { NSHostingController(rootView: $0.rootView).sizeThatFits(in: NSSize(width: 10_000, height: 10_000)) } ?? .zero)")
+            guard let cg = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(panel.windowNumber), [.boundsIgnoreFraming]) else { return }
+            let rep = NSBitmapImageRep(cgImage: cg)
+            let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/WoofStack/toast-\(name).png")
+            try? rep.representation(using: .png, properties: [:])?.write(to: url)
+        }
+        Toaster.shared.show(.copied("Copied — paste it anywhere"))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            capture("copied")
+            if let s = Library.shared.shots.first { Toaster.shared.show(.fetched(FetchEvent(shot: s, oldName: s.originalName, batch: nil))) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { capture("fetched"); Toaster.shared.hide() }
         }
     }
 

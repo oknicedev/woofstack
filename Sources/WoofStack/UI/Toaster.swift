@@ -14,6 +14,7 @@ final class Toaster {
     }
 
     private var panel: NSPanel?
+    var panelForTesting: NSPanel? { panel }
     private var hideWork: DispatchWorkItem?
     private var hovering = false
 
@@ -23,11 +24,20 @@ final class Toaster {
         let view = ToastView(message: m,
                              onHover: { [weak self] h in self?.hovering = h; if !h { self?.scheduleHide(2) } },
                              close: { [weak self] in self?.hide() })
+        // The panel is sized here, to the content's natural size. As the panel's content
+        // view, SwiftUI would resize the window itself, down towards the content's
+        // minimum size, and the text got cut off. Inside a plain view it can't.
         let host = NSHostingView(rootView: view)
-        host.frame.size = host.fittingSize
+        host.sizingOptions = [.intrinsicContentSize]
+        let fit = NSHostingController(rootView: view).sizeThatFits(in: NSSize(width: 10_000, height: 10_000))
+        let size = NSSize(width: fit.width.rounded(.up) + 1, height: fit.height.rounded(.up))   // +1: text measures a half point short
+        let container = NSView(frame: NSRect(origin: .zero, size: size))
+        host.frame = container.bounds
+        host.autoresizingMask = [.width, .height]
+        container.addSubview(host)
         let panel = self.panel ?? makePanel()
-        panel.contentView = host
-        panel.setContentSize(host.fittingSize)
+        panel.contentView = container
+        panel.setContentSize(size)
         position(panel)
         if !panel.isVisible {
             panel.alphaValue = 0
@@ -60,7 +70,10 @@ final class Toaster {
     private func position(_ p: NSPanel) {
         guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
         let v = screen.visibleFrame
-        p.setFrameOrigin(NSPoint(x: v.maxX - p.frame.width - 12, y: v.maxY - p.frame.height - 8))
+        // The card sits ToastView.margin in from the panel's edges; keep it 28 pt from the
+        // screen's right edge and 24 pt below the menu bar.
+        p.setFrameOrigin(NSPoint(x: v.maxX - p.frame.width - (28 - ToastView.margin),
+                                 y: v.maxY - p.frame.height - (24 - ToastView.margin)))
     }
 
     private func scheduleHide(_ after: Double) {
@@ -81,6 +94,8 @@ final class Toaster {
 }
 
 struct ToastView: View {
+    /// Clear space around the card for its shadow (radius 14, 6 pt down) to fade out in.
+    static let margin: CGFloat = 28
     let message: Toaster.Message
     let onHover: (Bool) -> Void
     let close: () -> Void
@@ -100,7 +115,7 @@ struct ToastView: View {
                         KindChip(kind: e.shot.category, compact: true)
                     }
                     Text(e.shot.fileName)
-                        .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2).frame(maxWidth: 230, alignment: .leading)
+                        .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 230, alignment: .leading)
                 }
                 VStack(spacing: 4) {
                     Button("Show") {
@@ -120,17 +135,17 @@ struct ToastView: View {
                 HoundGlyph(size: 34, mood: .happy)
                 VStack(alignment: .leading, spacing: 2) {
                     GlitchText(text: "OK, nice!", size: 14, weight: .heavy, offset: 0.8)
-                    Text("Tidied \(n) screenshot\(n == 1 ? "" : "s"). ⌘Z to undo.").font(.system(size: 11)).foregroundStyle(.secondary)
+                    Text("Tidied \(n) screenshot\(n == 1 ? "" : "s"). ⌘Z to undo.").font(.system(size: 11)).foregroundStyle(.secondary).fixedSize()
                 }
             case .copied(let what):
                 Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Brand.lime, Brand.night)
-                Text(what).font(.system(size: 12, weight: .semibold))
+                Text(what).font(.system(size: 12, weight: .semibold)).fixedSize()
             }
         }
         .padding(12)
         .glass(corner: 16, material: .hudWindow)
         .shadow(color: .black.opacity(0.25), radius: 14, y: 6)
-        .padding(16)
+        .padding(Self.margin)
         .onHover(perform: onHover)
     }
 }
