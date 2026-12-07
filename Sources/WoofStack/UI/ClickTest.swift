@@ -69,7 +69,7 @@ enum ClickTest {
                 FlowLayout(spacing: 6) {
                     TagChip(text: "invoices", style: .user(.none), remove: {})
                     TagChip(text: "client", style: .user(.blue), remove: {})
-                    TagChip(text: "ShrinkRay", style: .auto, remove: {})
+                    TagChip(text: "ShrinkTank", style: .auto, remove: {})
                     TagChip(text: "selection", style: .auto, remove: {})
                     TagChip(text: "design", style: .learned(.none), remove: {})
                     AddTagField(completer: TagCompleter(), submit: { _ in })
