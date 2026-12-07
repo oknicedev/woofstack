@@ -24,6 +24,7 @@ enum ClickTest {
                 case "quickfind": quickFind()
                 case "toast": toast()
                 case "search": searchReset()
+                case "previewclose": previewClose()
                 default: run()
                 } }
         }
@@ -293,6 +294,39 @@ enum ClickTest {
     }
 
     static func note(_ s: String) { log.append(s); Perf.log("clicktest: \(s)") }
+
+    /// Opens the preview on the first cell, closes it with Space, then logs which view
+    /// a click on the second cell would reach over the next second.
+    static func previewClose() {
+        guard let scroll = ScrollTest.scrollView, let cv = scroll.documentView as? KeyCollectionView,
+              let window = cv.window else { Perf.log("clicktest: no grid"); return }
+        let ips = cv.indexPathsForVisibleItems().sorted()
+        guard ips.count > 1, let b = cv.item(at: ips[1]),
+              let content = window.contentView else { Perf.log("clicktest: need 2 cells"); return }
+        let p = content.convert(NSPoint(x: b.view.bounds.midX, y: b.view.bounds.midY), from: b.view)
+        func space() -> NSEvent {
+            NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                             windowNumber: window.windowNumber, context: nil, characters: " ", charactersIgnoringModifiers: " ",
+                             isARepeat: false, keyCode: 49)!
+        }
+        cv.selectionIndexPaths = [ips[0]]
+        AppModel.shared.selection = [AppModel.shared.results.first!.id]
+        AppModel.shared.anchor = AppModel.shared.results.first!.id
+        window.makeFirstResponder(cv)
+        cv.keyDown(with: space())
+        note("opened: previewID=\(AppModel.shared.previewID.map(String.init) ?? "nil")")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            note("first responder before close: \(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil")")
+            window.sendEvent(space())
+            note("closed: previewID=\(AppModel.shared.previewID.map(String.init) ?? "nil")")
+            for ms in stride(from: 0, through: 1500, by: 100) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(ms)) {
+                    let hit = content.hitTest(p)
+                    note("+\(ms)ms hit: \(hit.map { String(describing: type(of: $0)) } ?? "nil"), fr: \(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil")")
+                }
+            }
+        }
+    }
 
     static func run() {
         guard let scroll = ScrollTest.scrollView, let cv = scroll.documentView as? NSCollectionView,

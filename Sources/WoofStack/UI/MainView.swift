@@ -3,6 +3,11 @@ import SwiftUI
 struct MainView: View {
     @EnvironmentObject var library: Library
     @EnvironmentObject var model: AppModel
+    /// The shot the preview shows. Outlives `previewID` while the preview fades out, so
+    /// the fading overlay can stop taking clicks the moment it closes: a view leaving
+    /// through a transition keeps its last state, hit-testing included, and swallowed
+    /// clicks on the grid for half a second.
+    @State private var previewShot: Int64?
 
     var body: some View {
         NavigationSplitView {
@@ -14,13 +19,24 @@ struct MainView: View {
                     .safeAreaInset(edge: .top, spacing: 0) {
                         if case .lookalikes(let tag, let ids) = model.sidebar { LookalikeReviewBar(tag: tag, ids: ids) }
                     }
-                if let id = model.previewID, let shot = library.shot(id) {
+                if let id = model.previewID ?? previewShot, let shot = library.shot(id) {
+                    let open = model.previewID != nil
                     PreviewOverlay(shot: shot)
+                        .opacity(open ? 1 : 0)
+                        .scaleEffect(open ? 1 : 0.98)
+                        .allowsHitTesting(open)
                         .transition(.opacity.combined(with: .scale(scale: 0.98)))
                         .zIndex(2)
                 }
             }
             .animation(.spring(response: 0.32, dampingFraction: 0.86), value: model.previewID)
+            .onChange(of: model.previewID) { _, id in
+                if let id { previewShot = id; return }
+                // Closed: drop the faded-out overlay once the spring has settled.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    if model.previewID == nil { previewShot = nil }
+                }
+            }
             .inspector(isPresented: $model.showInspector) {
                 Inspector()
                     .inspectorColumnWidth(min: 260, ideal: 300, max: 420)
