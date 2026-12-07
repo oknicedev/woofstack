@@ -94,14 +94,20 @@ struct SingleInspector: View {
         .onDrag { NSItemProvider(object: shot.url as NSURL) }
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.045)))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.5))
-        .overlay(alignment: .bottom) { actionBar.offset(y: 16) }
+        .overlay(alignment: .bottom) {
+            // A narrow inspector (e.g. first launch, before the columns settle) can't fit
+            // the titled Copy button: drop its title rather than let it wrap.
+            ViewThatFits(in: .horizontal) { actionBar(compact: false); actionBar(compact: true) }
+                .offset(y: 16)
+        }
         .padding(.bottom, 16)
     }
 
-    private var actionBar: some View {
+    private func actionBar(compact: Bool) -> some View {
         HStack(spacing: 2) {
             Button { model.copyImages([shot]); flash("img") } label: {
                 Label(copied == "img" ? "Copied" : "Copy", systemImage: copied == "img" ? "checkmark" : "doc.on.doc")
+                    .labelStyle(TitleIconOrIcon(compact: compact))
                     .contentTransition(.symbolEffect(.replace))
             }
             .buttonStyle(BarButtonStyle(prominent: true)).help("Copy the image (⌘C)")
@@ -829,6 +835,8 @@ struct BarButtonStyle: ButtonStyle {
             configuration.label
                 .font(.system(size: 13, weight: .semibold))
                 .labelStyle(.titleAndIcon)
+                .lineLimit(1)
+                .fixedSize()
                 .padding(.horizontal, prominent ? 12 : 0)
                 .frame(minWidth: 30, minHeight: 28)
                 .foregroundStyle(prominent ? .white : hover ? Brand.cobalt : .primary)
@@ -840,6 +848,14 @@ struct BarButtonStyle: ButtonStyle {
                 .onHover { hover = $0 }
                 .animation(.easeOut(duration: 0.12), value: hover)
         }
+    }
+}
+
+/// Title and icon, or the icon alone when `compact`.
+private struct TitleIconOrIcon: LabelStyle {
+    let compact: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        if compact { configuration.icon } else { HStack(spacing: 6) { configuration.icon; configuration.title } }
     }
 }
 
