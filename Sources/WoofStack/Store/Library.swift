@@ -381,7 +381,7 @@ final class Library: ObservableObject {
 
     func undoLast() {
         guard let (batch, moves) = db.lastBatch() else { canUndo = false; return }
-        for m in moves {
+        if batch.hasPrefix("trash-") { untrash(batch, moves) } else { for m in moves {
             guard var s = byID[m.shotID] else { continue }
             let from = URL(fileURLWithPath: m.to), back = URL(fileURLWithPath: m.from)
             guard FileManager.default.fileExists(atPath: from.path) else { continue }
@@ -393,7 +393,7 @@ final class Library: ObservableObject {
                 s.rebuildSearchBlob()
                 store(s)
             }
-        }
+        } }
         db.forget(batch: batch)
         canUndo = db.lastBatch() != nil
     }
@@ -515,13 +515,48 @@ final class Library: ObservableObject {
         for s in byID.values where s.status != .missing { reanalyze([s.id]) }
     }
 
-    /// Moves files to the Trash (recoverable) and forgets them.
-    func trash(_ ids: [Int64]) {
-        let urls = ids.compactMap { byID[$0]?.url }
+    /// Moves files to the Trash (recoverable) and forgets them. When `undoable`, it's one
+    /// undo step (⌘Z) that brings the files back from the Trash.
+    func trash(_ ids: [Int64], undoable: Bool = true) {
+        let shots = ids.compactMap { byID[$0] }
+        let urls = shots.map(\.url)
         for u in urls { selfMoved[u.path] = Date() }
-        NSWorkspace.shared.recycle(urls) { [weak self] _, _ in
-            Task { @MainActor in self?.forget(ids) }
+        NSWorkspace.shared.recycle(urls) { [weak self] moved, _ in
+            Task { @MainActor in
+                guard let self else { return }
+                let gone = shots.filter { moved[$0.url] != nil }
+                self.forget(gone.map(\.id))
+                guard undoable, !gone.isEmpty else { return }
+                let batch = "trash-\(UUID().uuidString)"
+                self.trashed[batch] = gone
+                self.db.record(batch: batch, moves: gone.map { .init(shotID: $0.id, from: $0.path, to: moved[$0.url]!.standardizedFileURL.path) })
+                self.canUndo = true
+            }
         }
+    }
+
+    /// Shots trashed this session, by undo batch, so undo brings back their tags and notes
+    /// too. After a relaunch, undo still puts the files back; they're sniffed afresh.
+    private var trashed: [String: [Shot]] = [:]
+
+    private func untrash(_ batch: String, _ moves: [Database.Move]) {
+        let saved = Dictionary((trashed.removeValue(forKey: batch) ?? []).map { ($0.id, $0) }) { a, _ in a }
+        var unknown: [URL] = []
+        for m in moves {
+            let from = URL(fileURLWithPath: m.to)
+            guard FileManager.default.fileExists(atPath: from.path),
+                  let to = Organizer.move(from, to: URL(fileURLWithPath: m.from)) else { continue }
+            selfMoved[from.path] = Date(); selfMoved[to.path] = Date()
+            guard var s = saved[m.shotID], byID[s.id] == nil else { unknown.append(to); continue }
+            s.path = to.standardizedFileURL.path
+            s.rebuildSearchBlob()
+            byID[s.id] = s
+            byPath[s.path] = s.id
+            db.restoreAsync(s)
+            TagLearner.shared.update(s)
+            schedulePublish()
+        }
+        if !unknown.isEmpty { discover(unknown, live: false, trusted: true) }
     }
 
     func forget(_ ids: [Int64]) {
@@ -581,7 +616,8 @@ final class Library: ObservableObject {
         guard days > 0 else { return }
         let cutoff = Date().addingTimeInterval(-Double(days) * 86400)
         let old = byID.values.filter { $0.created < cutoff && !$0.favorite && $0.tags.isEmpty && $0.note.isEmpty && $0.status != .missing }
-        if !old.isEmpty { trash(old.map(\.id)) }
+        // Not an undo step: ⌘Z shouldn't bring back a launch-time sweep.
+        if !old.isEmpty { trash(old.map(\.id), undoable: false) }
     }
 
     // MARK: Publishing

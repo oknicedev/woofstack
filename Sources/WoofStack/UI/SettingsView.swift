@@ -314,12 +314,12 @@ struct LibrarySettings: View {
                     let n = library.tidy(library.untidyIDs); if n > 0 { Toaster.shared.show(.tidied(n)) }
                 }
                 .disabled(library.stats.untidy == 0)
-                Button("Undo Last Tidy") { library.undoLast() }.disabled(!library.canUndo)
+                Button("Undo Last Change") { library.undoLast() }.disabled(!library.canUndo)
                 Button("Look for Screenshots Again") { library.rescan() }
                 Button("Sniff Everything Again") { library.reanalyzeAll() }
                 Button("Forget Files That Are Gone") { library.forgetMissing() }
             } footer: {
-                Text("Every rename and move can be undone. WoofStack never deletes a screenshot unless you ask; trashed files go to the Trash.")
+                Text("Every rename, move and trash can be undone with ⌘Z. WoofStack never deletes a screenshot unless you ask; trashed files go to the Trash.")
             }
             Section {
                 Button("Reset Library…", role: .destructive) { confirmReset = true }

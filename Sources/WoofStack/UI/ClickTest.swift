@@ -26,6 +26,7 @@ enum ClickTest {
                 case "search": searchReset()
                 case "previewclose": previewClose()
                 case "toastwindow": toastWindow()
+                case "trashundo": trashUndo()
                 default: run()
                 } }
         }
@@ -247,6 +248,28 @@ enum ClickTest {
             qf.close()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                 Perf.log("clicktest: quickfind after close: appActive=\(NSApp.isActive) front=\(NSWorkspace.shared.frontmostApplication?.localizedName ?? "?")")
+            }
+        }
+    }
+
+    /// Trashes a test screenshot the way ⌘⌫ does, then undoes it the way ⌘Z does, and logs
+    /// whether it came back with its id and tags. Only touches a file named WoofStack-trashtest*.
+    static func trashUndo() {
+        let lib = Library.shared, model = AppModel.shared
+        guard let s = lib.shots.first(where: { $0.fileName.hasPrefix("WoofStack-trashtest") || $0.originalName.hasPrefix("WoofStack-trashtest") }) else {
+            note("trashundo: no WoofStack-trashtest* screenshot in the library"); return
+        }
+        let path = s.path
+        lib.addTag("trashtest", to: [s.id])
+        model.selection = [s.id]
+        model.trashSelection()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            let fm = FileManager.default
+            note("trashundo: after trash — in library \(lib.shot(s.id) != nil), file at original \(fm.fileExists(atPath: path)), canUndo \(lib.canUndo)")
+            lib.undoLast()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                let back = lib.shot(s.id)
+                note("trashundo: after undo — in library \(back != nil), shown \(lib.shots.contains { $0.id == s.id }), same path \(back?.path == path), file at original \(fm.fileExists(atPath: path)), tags \(back?.tags ?? [])")
             }
         }
     }
