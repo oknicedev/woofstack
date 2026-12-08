@@ -38,6 +38,7 @@ struct Shot: Identifiable, Hashable {
     var links: [String] = []         // URLs, QR payloads
     var favorite = false
     var sensitive = false
+    var sensitiveChoice: Bool? = nil // marked by hand (sticks through re-sniffing); nil = detected
     var status: ShotStatus = .pending
     var version = 0                  // analyzer version that produced this
     var note: String = ""

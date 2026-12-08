@@ -171,8 +171,11 @@ final class TagLearner: ObservableObject {
         }
     }
 
-    func reject(_ tag: String, for id: Int64) {
-        rejected.insert("\(id)|\(tag)")
+    func reject(_ tag: String, for id: Int64) { reject(tag, for: [id]) }
+
+    func reject(_ tag: String, for ids: [Int64]) {
+        guard !ids.isEmpty else { return }
+        for id in ids { rejected.insert("\(id)|\(tag)") }
         if let d = try? JSONEncoder().encode(Array(rejected)) { try? d.write(to: Self.rejectedURL) }
         version += 1
     }
