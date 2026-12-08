@@ -252,15 +252,13 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func move(_ delta: Int, columns: Int) {
-        guard !results.isEmpty else { return }
-        let current = anchor.flatMap { a in results.firstIndex { $0.id == a } } ?? -1
-        let step = abs(delta) == 1 ? delta : delta.signum() * max(1, columns)
-        let next = max(0, min(results.count - 1, current + step))
-        let id = results[next].id
-        if NSEvent.modifierFlags.contains(.shift) { selection.insert(id) } else { selection = [id] }
-        anchor = id
-        if previewID != nil { previewID = id }
+    /// Preview ← →: the previous or next screenshot in the results, whatever row it's on.
+    func previewStep(_ delta: Int) {
+        guard let current = previewID, !results.isEmpty,
+              let i = results.firstIndex(where: { $0.id == current }) else { return }
+        let id = results[max(0, min(results.count - 1, i + delta))].id
+        guard id != current else { return }
+        selection = [id]; anchor = id; previewID = id
     }
 
     func selectAll() { selection = Set(results.map(\.id)) }
