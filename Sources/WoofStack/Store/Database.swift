@@ -106,6 +106,20 @@ final class Database: @unchecked Sendable {
         return sqlite3_step(stmt) == SQLITE_ROW ? sqlite3_column_int64(stmt, 0) : nil
     }
 
+    /// Puts a deleted shot back under its old id (undoing a trash), off the caller's thread.
+    func restoreAsync(_ s: Shot) {
+        precondition(s.id != 0)
+        queue.async {
+            let sql = "INSERT OR REPLACE INTO shots (\(Self.columns.dropFirst(3)),id) VALUES (\(Array(repeating: "?", count: 26).joined(separator: ",")))"
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(self.db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
+            defer { sqlite3_finalize(stmt) }
+            Self.bind(s, stmt)
+            sqlite3_bind_int64(stmt, 26, s.id)
+            _ = sqlite3_step(stmt)
+        }
+    }
+
     func delete(ids: [Int64]) {
         guard !ids.isEmpty else { return }
         exec("DELETE FROM shots WHERE id IN (\(ids.map(String.init).joined(separator: ",")))")
