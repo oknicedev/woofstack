@@ -307,8 +307,9 @@ final class Library: ObservableObject {
         s.boxes = a.boxes; s.text = a.text; s.labels = a.labels
         s.category = v.category; s.app = v.app; s.bundleID = v.bundleID
         s.title = v.title; s.links = v.links
-        s.sensitive = detectSensitive && v.sensitive
-        s.autoTags = detectSensitive ? v.autoTags : v.autoTags.filter { $0 != "sensitive" }
+        // Your own call (from the ⋯ menu) beats detection.
+        s.sensitive = s.sensitiveChoice ?? (detectSensitive && v.sensitive)
+        s.autoTags = v.autoTags.filter { $0 != "sensitive" } + (s.sensitive ? ["sensitive"] : [])
         s.status = .analyzed; s.version = Analyzer.version
         // Your own tags, learned: strong lookalikes get them automatically (✨).
         TagLearner.shared.update(s)
@@ -422,6 +423,17 @@ final class Library: ObservableObject {
         for id in ids { update(id) { $0.favorite = on } }
     }
 
+    /// Marks shots sensitive or not by hand; re-sniffing keeps your choice.
+    func setSensitive(_ on: Bool, for ids: [Int64]) {
+        for id in ids {
+            update(id) { s in
+                s.sensitiveChoice = on
+                s.sensitive = on
+                s.autoTags = s.autoTags.filter { $0 != "sensitive" } + (on ? ["sensitive"] : [])
+            }
+        }
+    }
+
     func addTag(_ tag: String, to ids: [Int64]) {
         let t = tag.trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty else { return }
@@ -451,18 +463,23 @@ final class Library: ObservableObject {
 
     var allShots: [Shot] { Array(byID.values) }
 
-    func removeTag(_ tag: String, from id: Int64) {
-        guard let before = byID[id] else { return }
-        if before.learned.contains(tag) { TagLearner.shared.reject(tag, for: id) }
-        update(id) { s in s.tags.removeAll { $0 == tag }; s.learned.removeAll { $0 == tag }; s.autoTags.removeAll { $0 == tag } }
-        if before.tags.contains(tag) {
-            TagLearner.shared.reject(tag, for: id)
-            TagLearner.shared.learn(tag, shots: Array(byID.values))
+    func removeTag(_ tag: String, from id: Int64) { removeTag(tag, from: [id]) }
+
+    /// Takes a tag off several shots at once; the hound relearns the tag once, not per shot.
+    func removeTag(_ tag: String, from ids: [Int64]) {
+        var rejected: [Int64] = [], hadUserTag = false
+        for id in ids {
+            guard let before = byID[id] else { continue }
+            if before.learned.contains(tag) || before.tags.contains(tag) { rejected.append(id) }
+            if before.tags.contains(tag) { hadUserTag = true }
+            update(id) { s in s.tags.removeAll { $0 == tag }; s.learned.removeAll { $0 == tag }; s.autoTags.removeAll { $0 == tag } }
+            guard let s = byID[id] else { continue }
+            var tags = (try? s.url.resourceValues(forKeys: [.tagNamesKey]).tagNames) ?? []
+            tags.removeAll { $0 == tag }
+            try? (s.url as NSURL).setResourceValue(tags, forKey: .tagNamesKey)
         }
-        guard let s = byID[id] else { return }
-        var tags = (try? s.url.resourceValues(forKeys: [.tagNamesKey]).tagNames) ?? []
-        tags.removeAll { $0 == tag }
-        try? (s.url as NSURL).setResourceValue(tags, forKey: .tagNamesKey)
+        TagLearner.shared.reject(tag, for: rejected)
+        if hadUserTag { TagLearner.shared.learn(tag, shots: Array(byID.values)) }
     }
 
     /// Renames a tag everywhere (merging into `new` if that already exists).

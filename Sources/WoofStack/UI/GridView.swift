@@ -865,6 +865,9 @@ enum ShotMenu {
         m.addItem(.separator())
         icon(m.add(one ? "Tidy Up" : "Tidy Up \(shots.count)", key: "t") { let n = lib.tidy(ids); if n > 0 { Toaster.shared.show(.tidied(n)) } }, "wand.and.sparkles")
         icon(m.add("Sniff Again") { lib.reanalyze(ids) }, "arrow.clockwise")
+        let sensitive = shots.allSatisfy(\.sensitive)
+        icon(m.add(sensitive ? "Mark as Not Sensitive" : "Mark as Sensitive") { lib.setSensitive(!sensitive, for: ids) },
+             sensitive ? "lock.open" : "lock")
         m.addItem(.separator())
         icon(m.add("Move to Trash", key: "\u{8}") { model.selection = Set(ids); model.trashSelection() }, "trash")
         last = m

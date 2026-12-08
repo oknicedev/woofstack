@@ -133,6 +133,8 @@ struct SingleInspector: View {
                 Button("Tidy Up") { let n = library.tidy([shot.id]); if n > 0 { Toaster.shared.show(.tidied(n)) } }
                 Button("Sniff Again") { library.reanalyze([shot.id]) }
                 Divider()
+                Button(shot.sensitive ? "Mark as Not Sensitive" : "Mark as Sensitive") { library.setSensitive(!shot.sensitive, for: [shot.id]) }
+                Divider()
                 Button("Move to Trash", role: .destructive) { model.selection = [shot.id]; model.trashSelection() }
             } label: {
                 Image(systemName: "ellipsis").frame(width: 30, height: 28).contentShape(Rectangle())
@@ -365,7 +367,10 @@ struct MultiInspector: View {
     var body: some View {
         let ids = shots.map(\.id)
         let bytes = shots.reduce(Int64(0)) { $0 + $1.bytes }
-        let common = shots.dropFirst().reduce(Set(shots.first?.tags ?? [])) { $0.intersection($1.tags) }
+        // Your tags across the selection (✨ learned ones too), with how many have each.
+        let counts = shots.reduce(into: [String: Int]()) { c, s in for t in Set(s.tags + s.learned) { c[t, default: 0] += 1 } }
+        let common = Set(counts.filter { $0.value == shots.count }.keys)
+        let partial = counts.filter { $0.value < shots.count }.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 // A fanned stack of the first few.
@@ -435,12 +440,22 @@ struct MultiInspector: View {
                     }
                 }
 
-                InspectorCard(title: "Tags", detail: common.isEmpty ? nil : "on all \(shots.count)") {
+                InspectorCard(title: "Tags", detail: partial.isEmpty ? (common.isEmpty ? nil : "on all \(shots.count)") : "number = how many have it") {
                     FlowLayout(spacing: 6) {
                         ForEach(common.sorted(), id: \.self) { t in
                             TagChip(text: t, style: .user(colors.color(t)),
-                                    remove: { for id in ids { library.removeTag(t, from: id) } },
+                                    tap: { model.sidebar = .tag(t) },
+                                    remove: { library.removeTag(t, from: ids) },
                                     removeHelp: "Remove #\(t) from all \(shots.count)")
+                                .help("On all \(shots.count) · click to show all #\(t)")
+                        }
+                        ForEach(partial, id: \.key) { t, n in
+                            let having = shots.filter { $0.tags.contains(t) || $0.learned.contains(t) }.map(\.id)
+                            TagChip(text: "\(t) · \(n)", style: .auto,
+                                    tap: { library.addTag(t, to: ids) },
+                                    remove: { library.removeTag(t, from: having) },
+                                    removeHelp: "Remove #\(t) from the \(n) that have it")
+                                .help("On \(n) of \(shots.count) · click to add #\(t) to all \(shots.count)")
                         }
                         AddTagField(completer: completer, exclude: common) { library.addTag($0, to: ids) }
                     }

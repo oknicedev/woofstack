@@ -3,6 +3,8 @@
 //   swift scripts/clicktest.swift toastwindow    saves the real Copied and Fetched toasts to ~/Library/Logs/WoofStack/toast-*.png
 //   swift scripts/clicktest.swift trashundo  trashes a WoofStack-trashtest* screenshot, undoes it, logs whether it came back
 //   swift scripts/clicktest.swift previewkeys  opens the preview, sends ← → ↑ ↓, logs what it shows and the grid width
+//   swift scripts/clicktest.swift multitags  bulk-removes throwaway tags from 3 shots, draws the multi inspector
+//   swift scripts/clicktest.swift sensitive  marks a shot (not) sensitive by hand, re-sniffs, checks it stuck, restores
 //   swift scripts/clicktest.swift snapshot   saves the window to ~/Library/Logs/WoofStack/window.png
 // results land in ~/Library/Logs/WoofStack/perf.log as "clicktest" lines.
 import Foundation

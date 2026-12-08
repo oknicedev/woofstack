@@ -28,6 +28,8 @@ enum ClickTest {
                 case "toastwindow": toastWindow()
                 case "trashundo": trashUndo()
                 case "previewkeys": previewKeys()
+                case "multitags": multiTags()
+                case "sensitive": sensitiveMark()
                 default: run()
                 } }
         }
@@ -319,6 +321,62 @@ enum ClickTest {
                 note("previewkeys: closed (previewID \(model.previewID.map(String.init) ?? "nil")), grid width after \(scroll.frame.width)")
             }
         }
+    }
+
+    /// Tags three shots with throwaway wstest-* tags (one on all, one on two), draws the
+    /// multi-selection inspector to ~/Library/Logs/WoofStack/multitags.png, removes both
+    /// tags the way the chips' ✕ does, and logs what's left. Leaves no wstest tags behind.
+    static func multiTags() {
+        let lib = Library.shared, model = AppModel.shared
+        let shots = Array(model.results.prefix(3))
+        guard shots.count == 3 else { note("multitags: need 3 shots"); return }
+        let ids = shots.map(\.id)
+        lib.addTag("wstest-common", to: ids)
+        lib.addTag("wstest-part", to: Array(ids.prefix(2)))
+        model.selection = Set(ids)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            let host = NSHostingView(rootView: Inspector().environmentObject(lib).environmentObject(model)
+                .frame(width: 300, height: 760).background(Color(nsColor: .windowBackgroundColor)))
+            host.frame = NSRect(x: 0, y: 0, width: 300, height: 760)
+            let win = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            win.contentView = host
+            host.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+            if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                host.cacheDisplay(in: host.bounds, to: rep)
+                let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/WoofStack/multitags.png")
+                try? rep.representation(using: .png, properties: [:])?.write(to: url)
+            }
+            @MainActor func tags() -> String { ids.map { id in (lib.shot(id)?.tags ?? []).filter { $0.hasPrefix("wstest") }.description }.joined(separator: " ") }
+            note("multitags: before \(tags())")
+            let having = ids.filter { lib.shot($0)?.tags.contains("wstest-part") == true }
+            lib.removeTag("wstest-part", from: having)
+            note("multitags: after removing partial (from \(having.count)) \(tags())")
+            lib.removeTag("wstest-common", from: ids)
+            note("multitags: after removing common \(tags())")
+        }
+    }
+
+    /// Flips the first result's sensitive mark by hand, sniffs it again, and logs whether
+    /// the mark stuck; then puts the shot back as it was.
+    static func sensitiveMark() {
+        let lib = Library.shared
+        guard let s = AppModel.shared.results.first(where: { $0.status == .analyzed }) else { return }
+        let was = (s.sensitive, s.sensitiveChoice)
+        lib.setSensitive(!s.sensitive, for: [s.id])
+        note("sensitive: shot \(s.id) was \(was.0), marked \(lib.shot(s.id)?.sensitive ?? was.0)")
+        lib.reanalyze([s.id])
+        func check(_ tries: Int) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                guard let now = lib.shot(s.id) else { return }
+                if now.status != .analyzed && tries > 0 { check(tries - 1); return }
+                note("sensitive: after sniffing again \(now.sensitive) (choice \(now.sensitiveChoice.map(String.init) ?? "nil")), stuck \(now.sensitive == !was.0)")
+                lib.update(s.id) { $0.sensitiveChoice = was.1; $0.sensitive = was.0
+                    $0.autoTags = $0.autoTags.filter { $0 != "sensitive" } + (was.0 ? ["sensitive"] : []) }
+                note("sensitive: restored to \(lib.shot(s.id)?.sensitive ?? false) (choice \(lib.shot(s.id)?.sensitiveChoice.map(String.init) ?? "nil"))")
+            }
+        }
+        check(40)
     }
 
     /// Draws the "Fetched!" toast, light and dark, to ~/Library/Logs/WoofStack/toast.png.

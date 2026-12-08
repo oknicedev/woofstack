@@ -43,6 +43,7 @@ final class Database: @unchecked Sendable {
         """)
         exec("CREATE INDEX IF NOT EXISTS history_batch ON history(batch)")
         exec("ALTER TABLE shots ADD COLUMN learned TEXT")   // v2; fails harmlessly when present
+        exec("ALTER TABLE shots ADD COLUMN sensitiveSet INTEGER")   // v3: 0 detected, 1 sensitive, 2 not
     }
 
     @discardableResult
@@ -52,7 +53,7 @@ final class Database: @unchecked Sendable {
 
     // MARK: Shots
 
-    private static let columns = "id,path,originalName,created,added,width,height,bytes,dhash,app,bundleID,category,title,text,boxes,labels,tags,autoTags,links,favorite,sensitive,status,version,note,renamed,learned"
+    private static let columns = "id,path,originalName,created,added,width,height,bytes,dhash,app,bundleID,category,title,text,boxes,labels,tags,autoTags,links,favorite,sensitive,status,version,note,renamed,learned,sensitiveSet"
 
     func allShots() -> [Shot] {
         queue.sync {
@@ -79,7 +80,7 @@ final class Database: @unchecked Sendable {
         do {
             let sql: String
             if s.id == 0 {
-                sql = "INSERT OR IGNORE INTO shots (\(Self.columns.dropFirst(3))) VALUES (\(Array(repeating: "?", count: 25).joined(separator: ",")))"
+                sql = "INSERT OR IGNORE INTO shots (\(Self.columns.dropFirst(3))) VALUES (\(Array(repeating: "?", count: 26).joined(separator: ",")))"
             } else {
                 let sets = Self.columns.split(separator: ",").dropFirst().map { "\($0)=?" }.joined(separator: ",")
                 sql = "UPDATE shots SET \(sets) WHERE id=?"
@@ -88,7 +89,7 @@ final class Database: @unchecked Sendable {
             guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return s.id }
             defer { sqlite3_finalize(stmt) }
             Self.bind(s, stmt)
-            if s.id != 0 { sqlite3_bind_int64(stmt, 26, s.id) }
+            if s.id != 0 { sqlite3_bind_int64(stmt, 27, s.id) }
             guard sqlite3_step(stmt) == SQLITE_DONE else { return s.id }
             if s.id == 0 {
                 if sqlite3_changes(db) == 0 { return id(forPath: s.path) ?? 0 }
@@ -110,12 +111,12 @@ final class Database: @unchecked Sendable {
     func restoreAsync(_ s: Shot) {
         precondition(s.id != 0)
         queue.async {
-            let sql = "INSERT OR REPLACE INTO shots (\(Self.columns.dropFirst(3)),id) VALUES (\(Array(repeating: "?", count: 26).joined(separator: ",")))"
+            let sql = "INSERT OR REPLACE INTO shots (\(Self.columns.dropFirst(3)),id) VALUES (\(Array(repeating: "?", count: 27).joined(separator: ",")))"
             var stmt: OpaquePointer?
             guard sqlite3_prepare_v2(self.db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
             defer { sqlite3_finalize(stmt) }
             Self.bind(s, stmt)
-            sqlite3_bind_int64(stmt, 26, s.id)
+            sqlite3_bind_int64(stmt, 27, s.id)
             _ = sqlite3_step(stmt)
         }
     }
@@ -228,6 +229,7 @@ final class Database: @unchecked Sendable {
         s.note = text(st, 23)
         s.renamed = sqlite3_column_int(st, 24) != 0
         s.learned = json(st, 25, [String]())
+        switch sqlite3_column_int(st, 26) { case 1: s.sensitiveChoice = true; case 2: s.sensitiveChoice = false; default: break }
         s.rebuildSearchBlob()
         return s
     }
@@ -244,5 +246,6 @@ final class Database: @unchecked Sendable {
         sqlite3_bind_int(st, 19, s.favorite ? 1 : 0); sqlite3_bind_int(st, 20, s.sensitive ? 1 : 0)
         sqlite3_bind_int(st, 21, Int32(s.status.rawValue)); sqlite3_bind_int(st, 22, Int32(s.version))
         t(23, s.note); sqlite3_bind_int(st, 24, s.renamed ? 1 : 0); t(25, encode(s.learned))
+        sqlite3_bind_int(st, 26, s.sensitiveChoice.map { $0 ? 1 : 2 } ?? 0)
     }
 }
