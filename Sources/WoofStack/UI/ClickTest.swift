@@ -27,6 +27,7 @@ enum ClickTest {
                 case "previewclose": previewClose()
                 case "toastwindow": toastWindow()
                 case "trashundo": trashUndo()
+                case "previewkeys": previewKeys()
                 default: run()
                 } }
         }
@@ -270,6 +271,52 @@ enum ClickTest {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 let back = lib.shot(s.id)
                 note("trashundo: after undo — in library \(back != nil), shown \(lib.shots.contains { $0.id == s.id }), same path \(back?.path == path), file at original \(fm.fileExists(atPath: path)), tags \(back?.tags ?? [])")
+            }
+        }
+    }
+
+    /// Opens the preview with Space, sends real ← → ↑ ↓ key events, closes it, and logs
+    /// which result is shown after each key, whether its full image was ready (no
+    /// thumbnail stand-in), and the grid's width before, during and after (the inspector
+    /// must not change size).
+    static func previewKeys() {
+        guard let scroll = ScrollTest.scrollView, let cv = scroll.documentView as? KeyCollectionView,
+              let window = cv.window else { note("previewkeys: no grid"); return }
+        let model = AppModel.shared
+        func key(_ code: UInt16, _ scalar: Int) -> NSEvent {
+            let c = String(UnicodeScalar(UInt16(scalar)).map(Character.init) ?? " ")
+            return NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: scalar == 32 ? [] : [.numericPad, .function],
+                                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                                    characters: c, charactersIgnoringModifiers: c, isARepeat: false, keyCode: code)!
+        }
+        let right = (UInt16(124), NSRightArrowFunctionKey), left = (UInt16(123), NSLeftArrowFunctionKey)
+        let down = (UInt16(125), NSDownArrowFunctionKey), up = (UInt16(126), NSUpArrowFunctionKey)
+        func where_() -> String {
+            let i = model.previewID.flatMap { id in model.results.firstIndex { $0.id == id } }
+            let ready = model.previewID.flatMap { Library.shared.shot($0) }.map { PreviewImages.shared.cached($0) != nil } ?? false
+            return "index \(i.map(String.init) ?? "nil"), full image ready \(ready)"
+        }
+        guard let first = model.results.first else { return }
+        model.selection = [first.id]; model.anchor = first.id
+        window.makeFirstResponder(cv)
+        note("previewkeys: grid width before \(scroll.frame.width)")
+        window.sendEvent(key(49, 32))
+        var steps: [(String, (UInt16, Int))] = []
+        for _ in 0..<8 { steps.append(("→", right)) }
+        steps += [("↓", down), ("↑", up), ("←", left), ("←", left), ("←", left)]
+        var t = 1.0
+        DispatchQueue.main.asyncAfter(deadline: .now() + t) { note("previewkeys: open, grid width \(scroll.frame.width), \(where_())") }
+        for (name, k) in steps {
+            t += 0.4
+            DispatchQueue.main.asyncAfter(deadline: .now() + t) {
+                window.sendEvent(key(k.0, k.1))
+                note("previewkeys: \(name) → \(where_())")
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + t + 0.5) {
+            window.sendEvent(key(49, 32))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                note("previewkeys: closed (previewID \(model.previewID.map(String.init) ?? "nil")), grid width after \(scroll.frame.width)")
             }
         }
     }

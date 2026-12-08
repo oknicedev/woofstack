@@ -235,6 +235,10 @@ final class KeyCollectionView: NSCollectionView {
             if model.previewID != nil { model.previewID = nil } else { deselectAll(nil); model.selection = [] }
         case 51, 117 where cmd: model.trashSelection()
         case 17 where model.previewID != nil: NotificationCenter.default.post(name: .woofStackToggleText, object: nil) // T
+        // In the preview ← → step through the results in order (not around the grid), ↑ ↓ do nothing.
+        case 123 where model.previewID != nil: model.previewStep(-1)
+        case 124 where model.previewID != nil: model.previewStep(1)
+        case 125, 126 where model.previewID != nil: break
         default: super.keyDown(with: e)
         }
     }

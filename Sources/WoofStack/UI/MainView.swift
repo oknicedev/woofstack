@@ -14,22 +14,25 @@ struct MainView: View {
             Sidebar()
                 .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
         } detail: {
-            ZStack {
-                GridView()
-                    .safeAreaInset(edge: .top, spacing: 0) {
-                        if case .lookalikes(let tag, let ids) = model.sidebar { LookalikeReviewBar(tag: tag, ids: ids) }
-                    }
-                if let id = model.previewID ?? previewShot, let shot = library.shot(id) {
-                    let open = model.previewID != nil
-                    PreviewOverlay(shot: shot)
-                        .opacity(open ? 1 : 0)
-                        .scaleEffect(open ? 1 : 0.98)
-                        .allowsHitTesting(open)
-                        .transition(.opacity.combined(with: .scale(scale: 0.98)))
-                        .zIndex(2)
+            GridView()
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if case .lookalikes(let tag, let ids) = model.sidebar { LookalikeReviewBar(tag: tag, ids: ids) }
                 }
-            }
-            .animation(.spring(response: 0.32, dampingFraction: 0.86), value: model.previewID)
+                // An overlay, not a ZStack sibling: the preview takes the grid's size and
+                // never asks for more, so opening it can't squeeze the inspector (and make
+                // the grid re-lay itself out when the inspector widens again on close).
+                .overlay {
+                    if let id = model.previewID ?? previewShot, let shot = library.shot(id) {
+                        let open = model.previewID != nil
+                        PreviewOverlay(shot: shot)
+                            .opacity(open ? 1 : 0)
+                            .scaleEffect(open ? 1 : 0.98)
+                            .allowsHitTesting(open)
+                            .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                    }
+                }
+            // Only opening and closing animate; stepping between shots swaps in place (no cross-fade).
+            .animation(.spring(response: 0.32, dampingFraction: 0.86), value: model.previewID != nil)
             .onChange(of: model.previewID) { _, id in
                 if let id { previewShot = id; return }
                 // Closed: drop the faded-out overlay once the spring has settled.
