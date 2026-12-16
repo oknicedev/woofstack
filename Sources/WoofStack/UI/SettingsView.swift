@@ -243,7 +243,7 @@ struct SmartsSettings: View {
     @AppStorage(Prefs.Key.strictness) private var strictness = Detector.Strictness.smart.rawValue
     @AppStorage(Prefs.Key.accuracy) private var accuracy = Analyzer.Accuracy.accurate.rawValue
     @AppStorage(Prefs.Key.sensitive) private var sensitive = true
-    @AppStorage(Prefs.Key.spotlightDiscovery) private var spotlight = true
+    @AppStorage(Prefs.Key.spotlightDiscovery) private var spotlight = false
     @AppStorage(Prefs.Key.autoTrashDays) private var trashDays = 0
     @AppStorage(Prefs.Key.learnTags) private var learnTags = true
 
@@ -256,7 +256,7 @@ struct SmartsSettings: View {
                 Text(Detector.Strictness(rawValue: strictness)?.blurb ?? "").font(.callout).foregroundStyle(.secondary)
                 Toggle(isOn: $spotlight) {
                     Text("Find screenshots anywhere with Spotlight")
-                    Text("Also picks up screenshots outside your watched folders.")
+                    Text("Searches your whole home folder, project folders included, for images macOS marked as screenshots.")
                 }
             } header: { Text("Detection") }
 

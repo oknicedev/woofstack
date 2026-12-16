@@ -173,14 +173,21 @@ final class Library: ObservableObject {
                 for i in 0..<q.resultCount {
                     guard let item = q.result(at: i) as? NSMetadataItem,
                           let path = item.value(forAttribute: NSMetadataItemPathKey) as? String else { continue }
-                    if path.contains("/Library/") || path.contains("/.Trash/") { continue }
+                    if path.contains("/Library/") || path.contains("/.Trash/") || path.contains("/node_modules/") { continue }
+                    if path.split(separator: "/").contains(where: { $0.hasPrefix(".") }) { continue }
                     urls.append(URL(fileURLWithPath: path))
                 }
                 q.stop()
                 if let o = self.spotlightObserver { NotificationCenter.default.removeObserver(o) }
                 self.spotlight = nil
-                self.discover(urls, live: false, trusted: true)
-                self.scanning = false
+                // Spotlight's index can be stale: only trust files that still carry the marker.
+                self.ioQueue.async { [weak self] in
+                    let marked = urls.filter(Detector.hasScreenCaptureMarker)
+                    DispatchQueue.main.async {
+                        self?.discover(marked, live: false, trusted: true)
+                        self?.scanning = false
+                    }
+                }
             }
         }
         spotlight = q
@@ -191,7 +198,8 @@ final class Library: ObservableObject {
 
     /// Adds new screenshots. `live` = just taken; those get the full treatment
     /// (frontmost-app hint, auto rename/move, toast).
-    func discover(_ urls: [URL], live: Bool, trusted: Bool = false, inLibrary: Bool = false) {
+    /// `relinkOnly` = only reconnect known screenshots that were moved; add nothing new.
+    func discover(_ urls: [URL], live: Bool, trusted: Bool = false, inLibrary: Bool = false, relinkOnly: Bool = false) {
         let strictness = Prefs.strictness
         let libraryPath = Prefs.library.standardizedFileURL.path
         let known = Set(byPath.keys)
@@ -215,6 +223,7 @@ final class Library: ObservableObject {
                         relinks.append((m.id, url.path)); continue
                     }
                 }
+                if relinkOnly { continue }
                 let info = Analyzer.quickInfo(url)
                 var s = Shot(path: url.path, originalName: url.lastPathComponent,
                              created: Detector.dateFromName(url.lastPathComponent) ?? info?.created ?? rv?.creationDate ?? Date())
@@ -602,7 +611,19 @@ final class Library: ObservableObject {
         let now = Date()
         selfMoved = selfMoved.filter { now.timeIntervalSince($0.value) < 10 }
         let fresh = urls.filter { selfMoved[$0.standardizedFileURL.path] == nil && byPath[$0.standardizedFileURL.path] == nil }
-        if !fresh.isEmpty { discover(fresh, live: true) }
+        // FSEvents reports whole subtrees. Watched folders count only at their top level
+        // (like rescan); the library counts all the way down. Deeper files are only
+        // used to relink screenshots that were moved there.
+        func real(_ u: URL) -> String { u.resolvingSymlinksInPath().standardizedFileURL.path }
+        let tops = Set(Prefs.watchedFolders.map(real))
+        let library = real(Prefs.library)
+        var top: [URL] = [], deep: [URL] = []
+        for u in fresh {
+            let p = real(u)
+            if p.hasPrefix(library + "/") || tops.contains(real(u.deletingLastPathComponent())) { top.append(u) } else { deep.append(u) }
+        }
+        if !top.isEmpty { discover(top, live: true) }
+        if !deep.isEmpty { discover(deep, live: false, relinkOnly: true) }
     }
 
     private func watcherLost(_ urls: [URL]) {
