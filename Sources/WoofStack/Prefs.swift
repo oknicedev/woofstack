@@ -88,7 +88,7 @@ enum Prefs {
             Key.hotkey: HotkeyChoice.shiftCmd2.rawValue,
             Key.sensitive: true,
             Key.autoTrashDays: 0,
-            Key.spotlightDiscovery: true,
+            Key.spotlightDiscovery: false,     // searches all of ~, so strictly opt-in
             Key.sound: true,
             Key.gridSize: 210.0,
             Key.learnTags: true,
