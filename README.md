@@ -23,6 +23,8 @@ network request is a check for a new version on GitHub.
 - **Search that understands you:** `receipts last week`, `app:slack`, `kind:error`, `has:link`,
   `has:qr`, `is:fav`, `#taxes`, `"exact phrase"`. Matches light up inside the images.
 - **Quick Find (⇧⌘2) from anywhere:** type, Return copies the screenshot, paste it wherever you are.
+- **Color picker (⌥⌘C):** the eyedropper in the menu bar window or toolbar shows the system loupe;
+  click any pixel and its hex (`#3A7BD5`, sRGB) is on the clipboard.
 - **Everything is undoable** (⌘Z). Nothing is deleted unless you ask, and then it goes to the Trash.
 
 ## Install

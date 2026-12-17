@@ -11,6 +11,8 @@ final class Toaster {
         case fetched(FetchEvent)
         case tidied(Int)
         case copied(String)
+        /// A color picked from the screen, as `#RRGGBB` (already on the clipboard).
+        case color(String)
     }
 
     private var panel: NSPanel?
@@ -140,6 +142,15 @@ struct ToastView: View {
             case .copied(let what):
                 Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Brand.lime, Brand.night)
                 Text(what).font(.system(size: 12, weight: .semibold)).fixedSize()
+            case .color(let hex):
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(Color(nsColor: ToastView.nsColor(hex)))
+                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.primary.opacity(0.2), lineWidth: 0.5))
+                    .frame(width: 30, height: 30)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(hex).font(.system(size: 13, weight: .semibold, design: .monospaced)).textSelection(.enabled).fixedSize()
+                    Text("Copied, ready to paste").font(.system(size: 11)).foregroundStyle(.secondary).fixedSize()
+                }
             }
         }
         .padding(12)
@@ -147,5 +158,10 @@ struct ToastView: View {
         .shadow(color: .black.opacity(0.25), radius: 14, y: 6)
         .padding(Self.margin)
         .onHover(perform: onHover)
+    }
+
+    static func nsColor(_ hex: String) -> NSColor {
+        let v = UInt32(hex.dropFirst(), radix: 16) ?? 0
+        return NSColor(srgbRed: CGFloat(v >> 16 & 0xFF) / 255, green: CGFloat(v >> 8 & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1)
     }
 }

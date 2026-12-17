@@ -71,6 +71,7 @@ struct MainToolbar: ToolbarContent {
                 .frame(width: 90)
                 .help("Thumbnail size")
             TidyButton()
+            ColorPickerButton()
             Button {
                 withAnimation { model.showInspector.toggle() }
             } label: { Label("Inspector", systemImage: "sidebar.trailing") }
