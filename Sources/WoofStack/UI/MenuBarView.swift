@@ -16,6 +16,8 @@ struct MenuBarView: View {
                     Text(status).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
+                Button { ColorPicker.pick(dismissing: NSApp.keyWindow) } label: { Image(systemName: "eyedropper") }
+                    .buttonStyle(IconButtonStyle(size: 26)).help("Pick a color from the screen and copy its hex")
                 Button { openSettings(); NSApp.activate(ignoringOtherApps: true) } label: {
                     Image(systemName: "gearshape")
                         .overlay(alignment: .topTrailing) {

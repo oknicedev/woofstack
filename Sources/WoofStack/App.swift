@@ -95,6 +95,8 @@ struct SnapCommands: Commands {
             .keyboardShortcut("t")
             Button("Look for Screenshots Again") { Library.shared.rescan() }
                 .keyboardShortcut("r")
+            Button("Pick Color from Screen") { ColorPicker.pick() }
+                .keyboardShortcut("c", modifiers: [.command, .option])
             Divider()
             Button("Open in Preview") { AppModel.shared.openInPreview(AppModel.shared.selectedShots) }
                 .keyboardShortcut("o")
